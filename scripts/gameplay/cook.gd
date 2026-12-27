@@ -70,7 +70,7 @@ func _new_plate() -> void:
 	if plate_mesh: plate_mesh.queue_free()
 	plate = []; plate_water = 0.0; wiped = false; plate_v.clear(); garnish = 0
 	plate_mesh = Node3D.new(); plate_mesh.position = K.PLATE; add_child(plate_mesh)
-	var c := {"putih":Color("f5f3ee"),"navy":Color("2a3d5a"),"batu":Color("303134")}[G.s.plate] as Color
+	var c := {"putih":Color("d3cfc6"),"navy":Color("2a3d5a"),"batu":Color("303134")}[G.s.plate] as Color
 	var soup: bool = rec.get("cat", "") == "Sup" or rec.get("id", "") == "ramen"
 	var m := Mk.mat(c, .16 if G.s.plate != "batu" else .7)
 	if soup: Mk.put(plate_mesh, Mk.lathe([0,.004, .05,.004, .052,0, .058,.0, .06,.006, .09,.022, .112,.052, .116,.068, .1185,.069, .114,.066, .108,.052, .086,.026, .055,.012, 0,.011], 56), m)

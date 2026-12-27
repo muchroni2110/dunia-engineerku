@@ -255,7 +255,7 @@ func _light() -> void:
 	var sk := Sky.new(); sk.sky_material = sm; sk.radiance_size = Sky.RADIANCE_SIZE_128
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color("d9e2dc"); env.sky = sk; env.sky_rotation = Vector3(0, 2.2, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.ambient_light_energy = .72 if not pro else .8; env.ambient_light_sky_contribution = 1.0
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = .92; env.tonemap_white = 6.0
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = .80; env.tonemap_white = 6.0
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.04; env.adjustment_saturation = 1.06
 	if G.quality() >= 2: env.glow_enabled = true; env.glow_intensity = .5; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-46, -52, 0); sun.light_color = Color(1, .93, .82); sun.light_energy = .85 if not pro else .5; add_child(sun)
