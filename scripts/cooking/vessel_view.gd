@@ -8,7 +8,7 @@ var liquid: MeshInstance3D; var lm: ShaderMaterial
 var mound: MeshInstance3D
 var steam: CPUParticles3D; var smoke: CPUParticles3D; var spat: CPUParticles3D
 var stirv := 0.0; var dirty := 0.0
-var sauce := Color(1, 1, 1, 0); var raws := Color.WHITE; var pizza := false
+var sauce := Color(1, 1, 1, 0); var raws := Color.WHITE; var pizza := false; var incoming := false; var fill := 1.0; var settle := 0.0
 
 func setup(vs, r: float, b: float) -> void:
 	v = vs; R = r; base = b
@@ -51,13 +51,27 @@ func sync() -> void:
 			elif n <= 6: rr = maxf(R - g.big, g.big * .9) * .62; a = TAU * i / n
 			g.p.append(Vector2(cos(a), sin(a)) * rr); g.u.append(fmod(i * .618034 + v.batches.size() * .37, 1.0)); g.a.append(i * 2.1); g.fall.append(.10 + .10 * fmod(i * .37, 1.0))
 		if old: old.mi.queue_free(); for i in old.n: g.p[i] = old.p[i]; g.fall[i] = 0.0
+		g.home = g.p.duplicate(); g.rev = n if not incoming else (old.rev if old else 0)
 		groups[k] = g
 	for k in groups.keys():
 		if not seen.has(k): groups[k].mi.queue_free(); groups.erase(k)
 	dirty = 1.2
 
+func expect() -> void: incoming = true; fill = 0.0
+
+func land(f: float, wp: Vector3) -> void:
+	## potongan ke-i muncul tepat di titik jatuhnya, lalu bergeser mengisi tempat
+	var lp := to_local(wp); fill = f; dirty = .8; settle = 1.4
+	for k in groups:
+		var g: Dictionary = groups[k]; var m := int(ceil(g.n * f))
+		for i in range(g.rev, m):
+			var o := Vector2(lp.x, lp.z) + Vector2(cos(i * 2.4), sin(i * 2.4)) * .012; g.p[i] = o.limit_length(maxf(R - g.big * .75, 0.0)) if g.n > 6 else g.p[i]; g.fall[i] = 0.0
+		g.rev = maxi(g.rev, m)
+
+func landed() -> void: incoming = false; land(1.0, global_position)
+
 func height(r: float) -> float:
-	var H: float = minf(v.solids() / 1.05e6 / (PI * R * R * .5), .055)
+	var H: float = minf(v.solids() / 1.05e6 / (PI * R * R * .5), .055) * lerpf(.35, 1.0, fill)
 	return H * (1.0 - pow(r / R, 2.0) * .85)
 
 func tick(dt: float, tip: Vector2, vel: Vector2, stirring: bool) -> void:
@@ -74,7 +88,7 @@ func tick(dt: float, tip: Vector2, vel: Vector2, stirring: bool) -> void:
 		if pw > 0:
 			var c: Color = Food.color(b) if b.f == "h" else b.d.c2
 			q += Vector3(c.r, c.g, c.b) * pw; w += pw
-	if w > 0: var s := q / w; sauce = Color(sqrt(s.x), sqrt(s.y), sqrt(s.z), clampf(w / maxf(v.total(), 1.0) * 4.2, 0, .86)); raws = Color(s.x, s.y, s.z); op = clampf(w / maxf(v.water + 1.0, 1.0) * 5.0, 0, 1)
+	if w > 0: var s := q / w; sauce = Color(pow(s.x, .62), pow(s.y, .62), pow(s.z, .62), clampf(w / maxf(v.total(), 1.0) * 4.2, 0, .86)); raws = Color(s.x, s.y, s.z); op = clampf(w / maxf(v.water + 1.0, 1.0) * 5.0, 0, 1)
 	else: sauce.a = 0
 	if v.oil > v.water: tint = Color(.93, .70, .20, .42)
 	if w > 0: tint = tint.lerp(Color(raws.r, raws.g, raws.b, .93), op)
@@ -86,7 +100,7 @@ func tick(dt: float, tip: Vector2, vel: Vector2, stirring: bool) -> void:
 	steam.emitting = v.boil > .15 or v.sizzle > .12 or (v.T > 75 and v.total() > 60); smoke.emitting = v.smoke > .15; spat.emitting = v.sizzle > .3 and v.oil > 8 and not v.bath()
 	steam.position.y = base + dep + .02
 	if stirring: dirty = .7
-	dirty -= dt
+	dirty -= dt; settle -= dt
 	var recolor: bool = Engine.get_process_frames() % 20 == 0
 	if dirty > 0.0 or recolor: _pieces(dt, tip, vel, stirring, dep)
 
@@ -95,15 +109,18 @@ func _pieces(dt: float, tip: Vector2, vel: Vector2, stirring: bool, dep: float) 
 	for k in groups:
 		var g: Dictionary = groups[k]; var mm: MultiMesh = g.mi.multimesh; var b: Dictionary = g.b
 		var col := Food.color(b); var a0 := col.a
-		if sauce.a > 0 and not pizza and v.batches.size() > 1: col = col.lerp(Color(col.r * (.25 + .75 * sauce.r), col.g * (.25 + .75 * sauce.g), col.b * (.25 + .75 * sauce.b)), sauce.a * (.6 if b.d.k == "p" else 1.0) if b.f != "b" else 0.0); col.a = a0
+		if sauce.a > 0 and not pizza and v.batches.size() > 1: col = col.lerp(Color(col.r * sauce.r, col.g * sauce.g, col.b * sauce.b), sauce.a * (.6 if b.d.k == "p" else 1.0) if b.f != "b" else 0.0); col.a = a0
 		var big: float = g.big; var lim := maxf(R - big * .75, 0.0); var n: int = g.n; var few := n <= 6
 		var fl: bool = dep > g.h * 1.6 and dep > .012
 		var top = base + dep - g.h * .55
 		var buf := PackedFloat32Array(); buf.resize(n * 16)
 		var P: PackedVector2Array = g.p; var A: PackedFloat32Array = g.a; var U: PackedFloat32Array = g.u; var F: PackedFloat32Array = g.fall
 		var bobt := Time.get_ticks_msec() * .001
+		var hm: PackedVector2Array = g.home; var rv: int = g.rev
 		for i in n:
+			if i >= rv: continue
 			var p := P[i]
+			if settle > 0.0 and not stirring and not few: p = p.lerp(hm[i], minf(dt * 3.0, .5)); P[i] = p
 			if stirring:
 				var d := p - tip; var l := d.length()
 				if l < fr + big * .5:
@@ -136,7 +153,7 @@ func _pieces(dt: float, tip: Vector2, vel: Vector2, stirring: bool, dep: float) 
 	# gundukan dalam supaya tumpukan terlihat penuh
 	var sol: float = v.solids()
 	if mound == null: mound = Mk.put(self, Mk.lathe([1, 0, .96, .22, .8, .52, .5, .82, .2, .97, 0, 1], 28), Mk.food(Color(1, 1, 1), 160, .4, .3).duplicate(), Vector3.ZERO, Vector3.ZERO, false)
-	var hh := height(0.0) * .72; mound.visible = sol > 150.0 and dep < hh and v.kind != "oven" and _grainy()
+	var hh := height(0.0) * .72; mound.visible = fill > .7 and sol > 150.0 and dep < hh and v.kind != "oven" and _grainy()
 	if mound.visible:
 		mound.scale = Vector3(R * .93, hh, R * .93); mound.position.y = base
 		var c := Vector3.ZERO; var tw := 0.0

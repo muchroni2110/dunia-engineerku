@@ -6,10 +6,11 @@ const Run := preload("res://scripts/cooking/recipe_run.gd")
 const Score := preload("res://scripts/cooking/score.gd")
 const Food := preload("res://scripts/ingredients/food.gd")
 const Hands := preload("res://scripts/player/hands.gd")
+const Interact := preload("res://scripts/arms/cooking_interaction_controller.gd")
 const Orders := preload("res://scripts/restaurant/orders.gd")
 const WASH := ["Sayuran","Buah","Bumbu segar"]
 const VN := {"pan":"wajan","pot":"panci","oven":"oven"}
-const CAMS := {"overview":[Vector3(0,1.62,.5),-20.0,0.0],"board":[Vector3(-.62,1.42,-.2),-55.0,0.0],"pan":[Vector3(.11,1.40,-.17),-49.0,0.0],"pot":[Vector3(.5,1.54,-.2),-50.0,0.0],"sink":[Vector3(-1.75,1.55,-.12),-50.0,0.0],"plate":[Vector3(1.10,1.30,-.24),-55.0,0.0],"oven":[Vector3(.32,1.25,.62),-32.0,0.0],"shelf":[Vector3(0,1.62,.1),-2.0,0.0],"fridge":[Vector3(1.9,1.42,.55),-10.0,0.0]}
+const CAMS := {"overview":[Vector3(0,1.62,.5),-20.0,0.0],"board":[Vector3(-.62,1.42,-.2),-55.0,0.0],"pan":[Vector3(.11,1.40,-.17),-49.0,0.0],"pot":[Vector3(.5,1.54,-.2),-50.0,0.0],"sink":[Vector3(-1.75,1.55,-.12),-50.0,0.0],"plate":[Vector3(1.10,1.30,-.24),-55.0,0.0],"oven":[Vector3(.32,1.28,.42),-40.0,0.0],"shelf":[Vector3(0,1.62,.1),-2.0,0.0],"fridge":[Vector3(1.50,1.45,.42),-10.0,-20.0]}
 var K; var cam: Camera3D; var hands; var hud
 var V := {}; var VV := {}; var body := {}
 var rec := {}; var run
@@ -18,9 +19,9 @@ var tool := ""; var focus := "overview"; var active := "pan"
 var used := {}; var forms := {}; var taken := {}; var consumed := {}
 var clean := false; var ever_clean := false; var board_raw := false; var cross := false; var unwashed: Array = []; var wiped := false; var evens: Array = []; var garnish := 0; var skips := 0
 var speed := 1.0; var stirring := false; var stir_ang := 0.0; var t_real := 0.0; var over := false
-var yaw := 0.0; var pitch := 0.0; var look := Vector2.ZERO; var walk := Vector2.ZERO; var cpos := Vector3(0, 1.62, .5); var tpos := cpos
+var yaw := 0.0; var pitch := 0.0; var look := Vector2.ZERO; var walk := Vector2.ZERO; var cvel := Vector3.ZERO; var cpos := Vector3(0, 1.62, .5); var tpos := cpos
 var press := Vector2.ZERO; var drag := false; var down := false
-var anim: Tween; var busy := false
+var anim: Tween; var busy := false; var tooling := false; var I; var board_item: Node3D; var board_pile: Node3D
 var board_node: Node3D; var plate_view; var plate_v; var plate_mesh: Node3D; var burger: Node3D
 var stats := {"take":{},"wash":{},"cut":0,"hold":0.0,"boil":0,"orders":0,"sat":[],"scores":[]}
 var tips := {}; var orders; var last := {}
@@ -31,7 +32,7 @@ func start(kitchen, h) -> void:
 	cam = Camera3D.new(); cam.fov = 60; cam.near = .03; cam.far = 30; add_child(cam); cam.current = true
 	hands = Hands.new(); add_child(hands); hands.setup()
 	for k in ["pan","pot","oven"]: V[k] = Vessel.new(k)
-	_cookware()
+	_cookware(); I = Interact.new(); add_child(I); I.setup(self)
 	board_node = Node3D.new(); add_child(board_node); board_node.position = K.BOARD
 	plate_v = Vessel.new("pan")
 	var id: String = G.mode.get("r", "")
@@ -53,7 +54,7 @@ func _cookware() -> void:
 	var met := .9 if G.s.pan == "tembaga" else .25; var ins: Material = Mk.food(Color("26272a"), 620, .55, .55) if G.s.pan != "tembaga" else Mk.steel(.3)
 	var pan := Node3D.new(); pan.position = K.PAN; add_child(pan); body.pan = pan
 	Mk.put(pan, Mk.lathe([0,0, .098,0, .108,.003, .128,.022, .146,.052, .149,.056], 56), Mk.mat(pc, .32, met)); Mk.put(pan, Mk.lathe([.149,.056, .1475,.0565, .143,.052, .125,.024, .104,.0055, 0,.005], 56), ins)
-	var hd := Node3D.new(); pan.add_child(hd); hd.rotation_degrees.y = 38; hd.position.y = .043
+	var hd := Node3D.new(); pan.add_child(hd); hd.rotation_degrees.y = -38; hd.position.y = .043
 	Mk.put(hd, Mk.loft([[Vector3(0,.0,.135),.014,.005],[Vector3(0,.008,.17),.011,.006],[Vector3(0,.016,.19),.012,.009]], 14), Mk.steel(.25)); Mk.put(hd, Mk.loft([[Vector3(0,.0155,.185),.011,.008],[Vector3(0,.017,.195),.0135,.0105],[Vector3(0,.026,.26),.0125,.0095],[Vector3(0,.031,.32),.0145,.011],[Vector3(0,.031,.345),.012,.009],[Vector3(0,.031,.35),.003,.003]], 16), Mk.mat(Color("19191b"), .5))
 	var pot := Node3D.new(); pot.position = K.POT; add_child(pot); body.pot = pot
 	Mk.put(pot, Mk.lathe([0,0, .098,0, .106,.004, .108,.012, .108,.128, .112,.131], 48), Mk.steel(.2)); Mk.put(pot, Mk.lathe([.112,.131, .1115,.1325, .105,.129, .105,.012, .1,.006, 0,.005], 48), Mk.steel(.34))
@@ -80,37 +81,33 @@ func _new_plate() -> void:
 # ---------- bahan & tangan ----------
 func item(id: String, g: float) -> Dictionary: return {"id":id,"f":"","g":g,"washed":not Db.ing[id].cat in WASH,"peeled":not Db.ing[id].peel,"even":1.0}
 
+func _tool_wait() -> void:
+	while tooling: await get_tree().process_frame
+
+func _place_base(sp: Dictionary, id: String) -> Vector3:
+	match Db.ing[id].st:
+		"j": return sp.p + Vector3(0, -.06, .035)
+		"b": return sp.p + Vector3(0, -.10, .058)
+		"d": return sp.p + Vector3(0, -.10, .062)
+		"c": return sp.p + Vector3(0, .004, .008)
+	return sp.p + Vector3(0, -.042, .02)
+
 func take(id: String, g := -1.0) -> void:
 	if busy: return
-	if not hand.is_empty(): stow()
+	busy = true; await _tool_wait()
+	if not hand.is_empty(): await _stow()
+	if hands.tool != "": await I.unequip()
 	if g < 0: g = Db.need(rec, id) if not rec.is_empty() and Db.need(rec, id) > 0 else Db.ing[id].gpu * (1.0 if not Db.ing[id].u in ["g","ml"] else 100.0)
-	var sp = K.spot("ing", id); var fr: bool = Db.ing[id].st == "f"
-	go_focus("fridge" if fr else "shelf", sp.p.x)
-	busy = true; hands.set_tool("")
-	if fr: Sfx.play("door"); create_tween().tween_property(K.fridge_door, "rotation_degrees:y", 78.0, .35)
-	await wait(.32 if not fr else .45)
-	hands.pose(0, "flat"); hands.go(0, sp.p + Vector3(.03, .0, .1), Vector3(-10, 15, 0), 11); await wait(.3)
-	hands.pose(0, "hold"); Sfx.play("put", .5)
-	hand = item(id, g); taken[id] = taken.get(id, 0.0) + g; stats["take"][id] = 1
-	show_hand(); busy = false
-	if fr: await wait(.35); create_tween().tween_property(K.fridge_door, "rotation_degrees:y", 0.0, .4); Sfx.play("door", .6)
+	var sp = K.spot("ing", id); var fr: bool = Db.ing[id].st == "f"; go_focus("fridge" if fr else "shelf", sp.p.x)
+	var it := item(id, g); var nd = I.node_for(it); var n: Node3D = nd[0]; add_child(n); n.position = _place_base(sp, id); n.set_meta("pile", nd[2]); n.scale = Vector3.ONE * .01; create_tween().tween_property(n, "scale", Vector3.ONE, .08)
+	if fr:
+		await I.open_door(); tpos = Vector3(clampf(sp.p.x - .13, 1.5, 2.1), clampf(sp.p.y + .28, 1.12, 1.5), .03); yaw = 0.0; pitch = clampf(rad_to_deg(atan2(sp.p.y - tpos.y, .72)), -50, 10)
+	else: tpos = Vector3(clampf(sp.p.x - .12, -1.3, 1.35), clampf(sp.p.y + .02, 1.55, 1.74), -.02); pitch = clampf(rad_to_deg(atan2(sp.p.y - tpos.y, .9)) - 6.0, -25, 14); await wait(.12)
+	await I.grab(n, nd[1]); hand = it; taken[id] = taken.get(id, 0.0) + g; stats["take"][id] = 1
+	if fr: hands.move(0, "out", cpos + Vector3(.10, -.28, -.30), hands.euler(0, Vector3(6, 28, -62)), .4, "Move"); tpos = CAMS.fridge[0]; await wait(.34); create_tween().tween_property(K.fridge_door, "rotation_degrees:y", 0.0, .5).set_trans(Tween.TRANS_SINE); Sfx.play("door", .6)
+	busy = false
 	if Db.ing[id].safe > 0: clean = false; tip("mentah")
 	refresh(); guide()
-
-func show_hand() -> void:
-	if hand.is_empty(): hands.set_held(null); return
-	var n := Node3D.new(); var w: Node3D
-	if hand.has("mix"):
-		n.add_child(Hands.make_tool("saringan"))
-		var pv = _mix_pile(hand.mix); pv.position = Vector3(0, -.03, -.195); n.add_child(pv); hands.set_held(n, false); return
-	var sh: String = Db.ing[hand.id].shape
-	if hand.f == "" and (sh == "bottle" or not sh in ["powder","ricebowl","noodle","sprout","mince","dough"]) and not hand.get("bowl", false):
-		w = Food.whole(hand.id, hand.peeled and Db.ing[hand.id].peel); n.add_child(w)
-	else:
-		Food.bowl(n, .058); w = Food.pile(hand.id, hand.f, hand.g, .043) if hand.f != "" or sh != "ricebowl" else Food.whole(hand.id); w.position.y = .008
-		if hand.f == "" and sh == "ricebowl": w.scale = Vector3.ONE * .7
-		n.add_child(w)
-	hands.set_held(n)
 
 func _mix_pile(mix: Array) -> Node3D:
 	var n := Node3D.new(); var i := 0
@@ -122,22 +119,27 @@ func free_bowl() -> int:
 	return -1
 
 func stow(i := -1) -> void:
-	if hand.is_empty(): return
+	if hand.is_empty() or busy: return
+	busy = true; await _stow(i); busy = false; refresh()
+
+func _stow(i := -1) -> void:
 	if i < 0: i = free_bowl()
 	if i < 0: toast("Meja penuh. Pakai dulu bahan yang ada di mangkuk."); return
-	var it := hand; hand = {}; K.bowls[i].it = it; _bowl_view(i); show_hand(); hands.pose(0, "idle"); Sfx.play("put"); refresh()
+	var it := hand; var P: Vector3 = K.bowls[i].n.position
+	if focus in ["shelf","fridge","sink","overview","plate","oven"]: go_focus("board"); tpos.x = clampf(P.x + .22, -1.0, 1.1)
+	if it.has("mix") and hands.tool == "saringan":
+		_empty_bowl(i); await I.pour_strainer("", func(): pass, func(_f, _o): pass, {"c":P + Vector3(0, .008, 0),"r0":.028,"r1":.055,"h":.042,"rim":.045}); hand = {}; K.bowls[i].it = it; _bowl_view(i); return
+	if hands.held == null: hand = {}; return
+	var ball: bool = hands.held_p.kind == "ball"
+	if ball: _empty_bowl(i); it.bowl = true
+	var n: Node3D = await I.put_down(P + Vector3(0, .008 if ball else 0.0, 0)); n.queue_free(); hand = {}; K.bowls[i].it = it; _bowl_view(i)
+
+func _empty_bowl(i: int) -> void: var n: Node3D = K.bowls[i].n; n.visible = true; Food.bowl(n, .058)
 
 func _bowl_view(i: int) -> void:
 	var n: Node3D = K.bowls[i].n; for c in n.get_children(): c.queue_free()
 	var it: Dictionary = K.bowls[i].it; n.visible = not it.is_empty()
-	if it.is_empty(): return
-	if not it.has("mix") and it.f == "" and Db.ing[it.id].shape == "bottle": n.add_child(Food.whole(it.id)); return
-	Food.bowl(n, .066)
-	var p: Node3D
-	if it.has("mix"): p = _mix_pile(it.mix)
-	elif it.f == "" and not Db.ing[it.id].shape in ["powder","noodle","sprout"]: p = Food.whole(it.id, it.peeled and Db.ing[it.id].peel); p.scale = Vector3.ONE * minf(1.0, .1 / maxf(.05, _size(p)))
-	else: p = Food.pile(it.id, it.f, it.g, .05)
-	p.position.y = .008; n.add_child(p)
+	if not it.is_empty(): n.add_child(I.node_for(it)[0])
 
 func _size(n: Node3D) -> float:
 	var m := 0.0
@@ -145,10 +147,12 @@ func _size(n: Node3D) -> float:
 	return m
 
 func grab_bowl(i: int) -> void:
-	if not hand.is_empty(): stow()
-	hand = K.bowls[i].it; K.bowls[i].it = {}
-	if not hand.has("mix"): hand.bowl = true
-	hands.set_tool(""); hands.go(0, K.bowls[i].n.position + Vector3(.03, .1, .1), Vector3.ZERO, 14); _bowl_view(i); show_hand(); hands.pose(0, "bowl"); Sfx.play("put", .6); refresh(); guide()
+	if busy: return
+	busy = true; await _tool_wait()
+	if not hand.is_empty(): await _stow()
+	if hands.tool != "": await I.unequip()
+	var P: Vector3 = K.bowls[i].n.position; go_focus("board"); tpos.x = clampf(P.x + .16, -1.05, 1.15); var it: Dictionary = K.bowls[i].it; var nd = I.node_for(it); var n: Node3D = nd[0]; add_child(n); n.position = P; n.set_meta("pile", nd[2]); K.bowls[i].it = {}; _bowl_view(i)
+	await I.grab(n, nd[1]); hand = it; busy = false; refresh(); guide()
 
 func find_item(id: String) -> Dictionary:
 	if hand.get("id", "") == id: return {"w":"hand","it":hand}
@@ -158,72 +162,82 @@ func find_item(id: String) -> Dictionary:
 
 func wash() -> void:
 	if busy: return
-	busy = true; go_focus("sink"); await wait(.35); K.water_jet.visible = true; Sfx.loop("water", .5)
-	hands.set_tool(""); hands.pose(1, "flat"); hands.pose(0, "flat" if hand.is_empty() else "hold")
-	for i in 5:
-		hands.go(0, K.SINK + Vector3(.05 + .015 * sin(i * 2.0), .12, -.12), Vector3(-10, 30 + i * 8 % 20, 20), 14); hands.go(1, K.SINK + Vector3(-.045, .11 + .012 * (i % 2), -.12), Vector3(-10, -35, -20), 14); await wait(.2)
+	busy = true; await _tool_wait()
+	if hands.tool != "": await I.unequip()
+	go_focus("sink"); await wait(.3); I.wash(not hand.is_empty()); await wait(.35); K.water_jet.visible = true; Sfx.loop("water", .5); await wait(1.35)
 	K.water_jet.visible = false; Sfx.loop("water", 0)
 	if hand.is_empty(): clean = true; ever_clean = true; board_raw = false; stats.hands = 1; toast("Tangan, pisau, dan talenan bersih.")
 	else: hand.washed = true; stats["wash"][hand.id] = 1; toast(Db.ing[hand.id].n + " sudah dicuci bersih.")
-	hands.pose(1, "idle"); busy = false; refresh(); guide()
+	busy = false; refresh(); guide()
 
 # ---------- talenan ----------
+func _bpos() -> Vector3: return K.BOARD + Vector3(-.045, 0, -.02)
+
 func to_board() -> void:
+	if busy: return
+	busy = true
 	if not board.is_empty():
-		var b := board; board = {}; var h := hand; hand = b; stow(); hand = h
-	board = hand; hand = {}; show_hand(); hands.pose(0, "idle"); Sfx.play("put")
+		var i := free_bowl()
+		if i < 0: busy = false; toast("Talenan dan meja penuh."); return
+		board.bowl = true; K.bowls[i].it = board; _bowl_view(i); board = {}; _board_view()
+	go_focus("board"); var it := hand
+	if hands.held_p.kind == "bowl": await I.pour("board", it, func(): pass, func(_f, _o): pass, {"c":_bpos(),"r0":.06,"r1":.06,"h":.0,"rim":.02,"off":Vector3(.10, .10, .035)})
+	else: var n: Node3D = await I.put_down(_bpos()); n.queue_free()
+	hand = {}; board = it; board.erase("bowl"); busy = false
 	var raw: bool = Db.ing[board.id].safe > 0.0
 	if board_raw and not raw: cross = true; toast("Awas: talenan bekas daging mentah. Seharusnya dicuci dulu.")
 	if raw: board_raw = true; clean = false
 	if raw and board.id == "telur": board_raw = false
-	_board_view(); go_focus("board"); refresh()
+	_board_view(); refresh()
 
 func _board_view() -> void:
 	for c in board_node.get_children(): c.queue_free()
+	board_item = null; board_pile = null
 	if board.is_empty(): return
-	var pr: float = board.get("prog", 0.0); var d: Dictionary = Db.ing[board.id]
-	if board.f != "":
-		if board.f == "e" or d.k in ["o"]: Food.bowl(board_node, .07)
-		var p := Food.pile(board.id, board.f, board.g, .062); p.position.y = .009 if board.f == "e" else 0.0; board_node.add_child(p); return
-	if pr < .99:
-		var w := Food.whole(board.id, board.peeled and d.peel); board_node.add_child(w); w.position = Vector3(-.045 - pr * .03, 0, -.02)
-		if pr > 0: w.scale = Vector3(1.0 - pr * .92, 1.0 - pr * .1, 1.0 - pr * .1)
-	if pr > 0:
-		var q := Food.pile(board.id, board.cf, maxf(board.g * pr, .5), .055); q.position = Vector3(.06, 0, -.03); board_node.add_child(q)
+	var d: Dictionary = Db.ing[board.id]
+	if board.f != "": _board_pile(1.0, board.f); return
+	board_item = Food.whole(board.id, board.peeled and d.peel); board_node.add_child(board_item); board_item.global_position = _bpos()
+
+func _board_pile(pr: float, f: String) -> void:
+	if board_pile: board_pile.queue_free()
+	board_pile = Node3D.new(); board_node.add_child(board_pile); if f == "e" or Db.ing[board.id].k == "o": Food.bowl(board_pile, .07)
+	var p := Food.pile(board.id, f, maxf(board.g * pr, .5), lerpf(.034, .056, pr)); p.position.y = .009 if f == "e" else 0.0; board_pile.add_child(p); board_pile.position = Vector3(.0, 0, 0) if f in ["h","g","e","b","t","r"] else Vector3(.088, 0, -.015)
+
+func _flesh() -> Color: var c := Food.color({"id":board.id,"f":"i","c":0.0,"b":0.0,"d":Db.ing[board.id]}); c.a = 1.0; return c.srgb_to_linear() if false else c
 
 func peel() -> void:
 	if busy or board.is_empty(): return
-	busy = true; hands.set_tool("pengupas"); hands.pose(0, "grip"); hands.pose(1, "claw")
-	for i in 4:
-		hands.go(1, K.BOARD + Vector3(-.13, .055, .02), Vector3(-15, -55, 0), 14); hands.go_tip(K.BOARD + Vector3(-.09, .035, .01 * i - .02), Vector3(-15, -25, 25), 16); await wait(.11)
-		hands.go_tip(K.BOARD + Vector3(.02, .035, .01 * i - .02), Vector3(-15, -25, 25), 16); Sfx.play("grind", .35); await wait(.13)
-	board.peeled = true; hands.go(1, idle_pos(1)); hands.pose(1, "idle"); _board_view(); busy = false; refresh()
+	busy = true; await _tool_wait(); var u := Food.whole(board.id, true); u.visible = false; board_node.add_child(u); u.global_position = _bpos(); u.scale = Vector3.ONE * .985
+	await I.peel(board_item, u, _flesh()); board.peeled = true; _board_view(); busy = false; refresh()
 
 func choose_form(f: String) -> void:
-	if board.is_empty(): return
+	if board.is_empty() or busy: return
 	if f == "b":
 		var lack: Array = []
 		for q in ["tepung","telur","panko"]: if find_item(q).get("w", "") != "bowl": lack.append(Db.ing[q].n.to_lower())
 		if lack.size() > 0: toast("Siapkan dulu di mangkuk: " + ", ".join(lack) + "."); return
-	board.cf = f; board.prog = 0.0; board.times = []; refresh()
+	busy = true; await _tool_wait(); board.cf = f; board.prog = 0.0; board.times = []; await I.cut_begin(board_item, f, 0.0)
+	if f == "h" and board_item: board_item.global_position = I.mortar.global_position + Vector3(0, .02, 0); board_item.scale = Vector3.ONE * minf(.9, .07 / maxf(.05, _size(board_item)))
+	busy = false; refresh()
 
 func chop() -> void:
+	## tiap ketukan = satu ayunan; bahan baru terpotong saat bilah menyentuh talenan
 	if board.is_empty() or not board.has("cf") or busy: return
-	var f: String = board.cf; var n: int = Db.STROKES[f]; var knife: bool = f in ["i","d","c","p","k","g"]
-	board.times.append(t_real); board.prog = minf(1.0, board.prog + 1.0 / n)
-	hands.set_tool("pisau" if knife else ""); hands.pose(0, "grip" if knife else "flat"); hands.pose(1, "claw" if f != "e" else "pinch")
-	var x: float = -.02 + .02 * sin(board.prog * 9.0)
-	hands.go(1, K.BOARD + Vector3(-.15 - board.prog * .02, .058, .03), Vector3(-18, -50, 8), 14)
-	if anim: anim.kill()
-	anim = create_tween()
-	if knife:
-		hands.go_tip(K.BOARD + Vector3(x, .05, .0), Vector3(6, -30, 4), 30)
-		anim.tween_callback(func(): hands.go_tip(K.BOARD + Vector3(x, .002, .0), Vector3(-4, -30, 6), 42)).set_delay(.05)
-	else:
-		hands.go(0, K.BOARD + Vector3(.06, .11, .03), Vector3(-20, 25, 0), 24); anim.tween_callback(func(): hands.go(0, K.BOARD + Vector3(.03, .06, .03), Vector3(-15, 25, 0), 24)).set_delay(.06)
-	anim.tween_callback(func():
-		Sfx.play({"h":"grind","e":"crack","b":"put","t":"put","r":"grind"}.get(f, "chop"), .8); _board_view()).set_delay(.04)
-	if board.prog >= .999: _cut_done(f)
+	if board.times.size() >= Db.STROKES[board.cf]: return
+	board.times.append(t_real); I.stroke()
+
+func cut_event() -> void:
+	if not board.has("cf"): return
+	var f: String = board.cf; board.prog = minf(1.0, board.prog + 1.0 / Db.STROKES[f]); var pr: float = board.prog; Sfx.play({"h":"grind","e":"crack","b":"put","t":"put","r":"grind"}.get(f, "chop"), .8)
+	if f in ["i","d","c","p","k"]:
+		I.cut.x = lerpf(I.cut.x1, I.cut.x0 + .004, pr); if board_item: Mk.clip(board_item, I.cut.x, 1.0, _flesh())
+		_board_pile(pr, f)
+	elif f == "h":
+		if board_item: board_item.scale = board_item.scale * .74
+		if board_pile: board_pile.queue_free()
+		board_pile = Food.pile(board.id, "h", maxf(board.g * pr, 1.0), .034); board_node.add_child(board_pile); board_pile.global_position = I.mortar.global_position + Vector3(0, .014, 0)
+	elif board_item: board_item.scale = Vector3(1.0 + .16 * pr, maxf(.35, 1.0 - .6 * pr), 1.0 + .16 * pr); I.cut.top = maxf(.014, I.cut.top * .82)
+	if pr >= .999: _cut_done(f)
 	else: hud.quick()
 
 func _cut_done(f: String) -> void:
@@ -234,37 +248,47 @@ func _cut_done(f: String) -> void:
 		var m := s / a.size(); var v := 0.0
 		for x in a: v += absf(x - m)
 		ev = clampf(1.08 - v / a.size() / maxf(m, .05) * 1.1, .35, 1.0)
-	await wait(.25)
-	board.f = f; board.even = ev; evens.append(ev); stats.cut += 1; board.erase("cf"); board.erase("prog")
+	board.f = f; board.even = ev; evens.append(ev); stats.cut += 1; board.erase("cf"); board.erase("prog"); await wait(.16); I.cut_end()
 	if f == "b":
 		for q in ["tepung","telur","panko"]:
 			var w = find_item(q); consumed[q] = 1; used[q] = used.get(q, 0.0) + w.it.g; K.bowls[w.i].it = {}; _bowl_view(w.i)
 	if ts.size() >= 4 and f in ["i","d","c","k","p"]: toast("Potongan seragam %d%%" % int(ev * 100) + (". Rapi!" if ev >= .85 else ". Coba ketuk dengan tempo tetap."))
 	if ev >= .9 and ts.size() >= 4 and G.achieve("pisau"): toast("Lencana: Tangan stabil")
-	hands.set_tool(""); hands.pose(0, "idle"); hands.pose(1, "idle"); hands.go(1, idle_pos(1)); _board_view(); busy = false; refresh()
+	_board_view(); busy = false; refresh()
 
 func from_board() -> void:
-	if board.is_empty(): return
-	if board.has("cf"): board.erase("cf"); board.erase("prog")
-	if not hand.is_empty(): stow()
-	hand = board; hand.bowl = true; board = {}; _board_view(); hands.set_tool(""); hands.pose(0, "bowl"); show_hand(); Sfx.play("put"); refresh(); guide()
+	if board.is_empty() or busy: return
+	busy = true; await _tool_wait()
+	if board.has("cf"): board.erase("cf"); board.erase("prog"); I.cut_end(); _board_view()
+	if not hand.is_empty(): await _stow()
+	go_focus("board"); var it := board
+	if it.f in ["","e"]:
+		await I.unequip(); if it.f == "e": it.bowl = true
+		var nd = I.node_for(it); var n: Node3D = nd[0]; add_child(n); n.position = _bpos() if it.f == "" else K.BOARD; n.set_meta("pile", nd[2]); board = {}; _board_view(); await I.grab(n, nd[1])
+	else:
+		var pl := board_pile; board_pile = null; var gp := pl.global_transform; board_node.remove_child(pl); add_child(pl); pl.global_transform = gp; board = {}; _board_view(); await I.gather(pl, it)
+	it.bowl = true; hand = it; busy = false; refresh(); guide()
 
 # ---------- alat masak ----------
 func to_vessel(k: String) -> void:
 	if hand.is_empty() or busy: return
-	busy = true; active = k; go_focus(k); if k == "oven": _oven_door(true)
-	await wait(.3)
-	var p: Vector3 = body[k].position + Vector3(.03, .2, .08) if k != "oven" else Vector3(.34, .56, -.4)
-	hands.go(0, p + Vector3(.1, .02, .05), Vector3(-5, 10, 0), 11); await wait(.2); hands.tilt = 78; await wait(.24)
-	var it := hand; hand = {}; hands.set_held(null)
-	var liquid: bool = not it.has("mix") and Db.ing[it.id].k in ["w","l","o"]
-	Sfx.play("pour" if liquid else "put", .8)
-	if not it.has("mix"):
-		used[it.id] = used.get(it.id, 0.0) + it.g; if it.f != "": forms[it.id] = it.f
-		if not it.washed and not Db.ing[it.id].n in unwashed: unwashed.append(Db.ing[it.id].n)
-		if V[k].T > 130 and not liquid: Sfx.play("pour", .5)
-	V[k].add(it); VV[k].sync(); hands.pose(0, "idle"); busy = false
-	if k == "oven": await wait(.2); _oven_door(false)
+	busy = true; active = k; go_focus(k)
+	if k == "oven": _oven_door(true); await wait(.3)
+	await wait(.12); var it := hand; var mix := it.has("mix"); var liq: bool = not mix and Db.ing[it.id].k in ["w","l","o","q"]; var pv := [0.0]
+	var begin := func():
+		if not mix:
+			used[it.id] = used.get(it.id, 0.0) + it.g; if it.f != "": forms[it.id] = it.f
+			if not it.washed and not Db.ing[it.id].n in unwashed: unwashed.append(Db.ing[it.id].n)
+			if V[k].T > 130 and not liq: Sfx.play("pour", .5)
+		if not liq: VV[k].expect(); V[k].add(it); VV[k].sync()
+	var land := func(f: float, o: Vector3):
+		if liq:   # cairan & bumbu masuk sedikit demi sedikit sesuai aliran
+			if f - pv[0] > .08 or f >= 1.0 and f > pv[0]: var p := it.duplicate(); p.g = it.g * (f - pv[0]); pv[0] = f; V[k].add(p); VV[k].sync()
+		else: VV[k].land(f, o)
+	if mix and hands.tool == "saringan": await I.pour_strainer(k, begin, land)
+	else: await I.pour(k, it, begin, land)
+	hand = {}; VV[k].landed(); busy = false
+	if k == "oven": _oven_door(false)
 	refresh(); guide()
 
 func _oven_door(o: bool) -> void:
@@ -272,35 +296,48 @@ func _oven_door(o: bool) -> void:
 	var tw := create_tween(); tw.tween_property(body.oven, "position:z", -.46 if o else -.66, .3)
 
 func strain() -> void:
-	if not hand.is_empty(): stow()
-	var m: Dictionary = V[active].take_solids()
-	if m.is_empty(): toast("Tidak ada bahan padat untuk diangkat."); return
-	hand = m; hands.set_tool(""); VV[active].sync(); hands.go(0, body[active].position + Vector3(.05, .2, .2)); show_hand(); hands.pose(0, "grip"); Sfx.play("water" if V[active].water > 50 else "put", .3); refresh(); guide()
+	if busy: return
+	if V[active].solids() <= 0.0: toast("Tidak ada bahan padat untuk diangkat."); return
+	busy = true; await _tool_wait()
+	if not hand.is_empty(): await _stow()
+	go_focus(active); var r = await I.scoop(V[active], VV[active]); hand = r[0]; if r[1]: hands.tool_node.set_meta("pile", r[1])
+	busy = false; refresh(); guide()
 
 func serve() -> void:
 	if busy: return
-	var v = V[active]
+	var v = V[active]; var vk := active
 	if v.batches.is_empty() and v.water < 5: toast("Alat masak masih kosong."); return
-	busy = true; var it: Dictionary = v.take_all(); VV[active].sync()
-	if active == "oven": _oven_door(true)
-	await wait(.25); go_focus("plate"); Sfx.play("plate"); await wait(.4)
-	for b in it.mix:
-		if b.d.k == "o" and b.g > 20: b.raw *= 15.0 / b.g; b.g = 15.0
-		plate.append(b)
-	plate_water += it.water; plate_v.batches = plate; plate_v.water = plate_water; plate_v.oil = minf(it.oil, 12.0); plate_v.T = 70; plate_view.sync(); _burger()
-	if active == "oven": _oven_door(false)
+	busy = true; await _tool_wait()
+	if not hand.is_empty(): await _stow()
+	if vk == "oven": _oven_door(true); await wait(.3)
+	var w0: float = v.water; var o0: float = v.oil; var pw0 := plate_water
+	var begin := func():
+		var it: Dictionary = v.take_all(); v.water = w0; VV[vk].sync()
+		for b in it.mix:
+			if b.d.k == "o" and b.g > 20: b.raw *= 15.0 / b.g; b.g = 15.0
+			plate.append(b)
+		plate_v.batches = plate; plate_v.T = 70; plate_view.expect(); plate_view.sync()
+	var land := func(f: float, o: Vector3):
+		v.water = w0 * (1.0 - f); plate_water = pw0 + w0 * f; plate_v.water = plate_water; plate_v.oil = minf(o0, 12.0) * f; plate_view.land(f, o)
+	await I.serve_from(vk, begin, land); v.water = 0.0; plate_view.landed(); _burger()
+	if vk == "oven": _oven_door(false)
 	busy = false; refresh()
 
 func to_plate() -> void:
-	if hand.is_empty(): return
-	go_focus("plate"); var it := hand; hand = {}; show_hand(); hands.pose(0, "idle"); Sfx.play("plate", .6)
-	if it.has("mix"): plate.append_array(it.mix)
-	else:
-		var d: Dictionary = Db.ing[it.id]; used[it.id] = used.get(it.id, 0.0) + it.g; if it.f != "": forms[it.id] = it.f
-		if not it.washed and not d.n in unwashed: unwashed.append(d.n)
-		if d.k == "w": plate_water += it.g
-		else: plate.append({"id":it.id,"f":it.f,"g":it.g,"raw":it.g,"T":22.0,"Tm":22.0,"c":0.0,"b":0.0,"m":1.0,"over":0.0,"even":it.even,"d":d}); garnish += 1
-	plate_v.batches = plate; plate_v.water = plate_water; plate_view.sync(); _burger(); refresh(); guide()
+	if hand.is_empty() or busy: return
+	busy = true; go_focus("plate"); var it := hand
+	var begin := func():
+		if it.has("mix"): plate.append_array(it.mix)
+		else:
+			var d: Dictionary = Db.ing[it.id]; used[it.id] = used.get(it.id, 0.0) + it.g; if it.f != "": forms[it.id] = it.f
+			if not it.washed and not d.n in unwashed: unwashed.append(d.n)
+			if d.k == "w": plate_water += it.g
+			else: plate.append({"id":it.id,"f":it.f,"g":it.g,"raw":it.g,"T":22.0,"Tm":22.0,"c":0.0,"b":0.0,"m":1.0,"over":0.0,"even":it.even,"d":d}); garnish += 1
+		plate_v.batches = plate; plate_v.water = plate_water; plate_view.expect(); plate_view.sync()
+	var land := func(f: float, o: Vector3): plate_view.land(f, o)
+	if it.has("mix") and hands.tool == "saringan": await I.pour_strainer("plate", begin, land)
+	else: await I.pour("plate", it, begin, land)
+	hand = {}; plate_view.landed(); _burger(); busy = false; refresh(); guide()
 
 func _burger() -> void:
 	var has := {}; for b in plate: has[b.id] = b
@@ -318,9 +355,8 @@ func _burger() -> void:
 		var tb := Food.bun(); tb.get_child(0).visible = false; tb.position.y = y - .019; g.add_child(tb)
 
 func wipe() -> void:
-	busy = true; hands.pose(0, "flat"); hands.set_tool("")
-	for i in 9: var a := i * .75; hands.go(0, K.PLATE + Vector3(cos(a) * .13 + .02, .05, sin(a) * .11 + .07), Vector3(-20, 0, 0), 16); await wait(.07)
-	wiped = true; busy = false; hands.pose(0, "idle"); Sfx.play("plate", .4); refresh()
+	busy = true; await _tool_wait(); if hands.tool != "": await I.unequip()
+	await I.wipe(); wiped = true; busy = false; Sfx.play("plate", .4); refresh()
 
 func finish() -> void:
 	if over or plate.is_empty(): return
@@ -350,6 +386,7 @@ func finish() -> void:
 
 func reset_dish() -> void:
 	for k in V: V[k].clear(); V[k].level = 0; VV[k].sync()
+	I.clear_used(); I.used_ = []
 	used = {}; forms = {}; unwashed = []; evens = []; cross = false; consumed = {}
 
 func check_goals(r: Dictionary) -> Array:
@@ -545,8 +582,8 @@ func act(id: String, dn := true) -> void:
 	if busy and not id in ["chop","speed"]: return
 	match id:
 		"wash": wash()
-		"to_board": to_board()
-		"store": stow(); guide()
+		"to_board": await to_board(); guide()
+		"store": await stow(); guide()
 		"to_pan","to_pot","to_oven": to_vessel(id.substr(3))
 		"to_plate": to_plate()
 		"peel": await peel(); guide()
@@ -559,7 +596,14 @@ func act(id: String, dn := true) -> void:
 		"speed": speed = 4.0 if speed == 1.0 else 1.0; refresh()
 		_: if id.begins_with("form_"): choose_form(id.substr(5))
 
-func tip_once_stir() -> void: hands.set_tool("spatula"); hands.pose(0, "grip"); tool = "spatula"
+func tip_once_stir() -> void: _equip("spatula")
+
+func _equip(t: String) -> void:
+	if tooling or busy or hands.tool == t: return
+	tooling = true
+	if t == "": await I.unequip()
+	else: await I.equip(t)
+	tooling = false
 
 func set_level(k: String, l: float) -> void:
 	V[k].level = clampf(l, 0, 6); Sfx.play("click"); refresh()
@@ -626,8 +670,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			if i >= 0 and i < A.size(): act(A[i][0], true)
 	elif e is InputEventKey and not e.pressed: if stirring: act("stir", false)
 
-func idle_pos(i: int) -> Vector3: return cam.global_position + cam.global_basis * Vector3(.17 if i == 0 else -.17, -.2, -.38)
-
 func wait(t: float) -> Signal: return get_tree().create_timer(t).timeout
 
 func toast(t: String) -> void: hud.toast(t)
@@ -651,7 +693,7 @@ func _process(dt: float) -> void:
 	var kb := Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	if kb.length() > 0: walk = kb.normalized()
 	elif not hud.stick_on: walk = Vector2.ZERO
-	var k := 1.0 - exp(-6.5 * dt); cpos = cpos.lerp(tpos, k); cam.position = cpos
+	var k := 1.0 - exp(-6.5 * dt); cvel += ((tpos - cpos) * 44.0 - cvel * 13.2) * dt; cpos += cvel * dt; cam.position = cpos + hands.body.lean * .85; cam.fov = lerpf(cam.fov, 50.0 if focus in ["board","pan","pot","plate","sink"] else 60.0, 1.0 - exp(-4.0 * dt))
 	var want := Vector3(deg_to_rad(clampf(pitch - look.y, -80, 60)), deg_to_rad(yaw - look.x), 0)
 	cam.rotation = Vector3(lerp_angle(cam.rotation.x, want.x, k * 1.3), lerp_angle(cam.rotation.y, want.y, k * 1.3), 0)
 	# simulasi
@@ -661,24 +703,9 @@ func _process(dt: float) -> void:
 		if run and run.tick(plate): _step_changed()
 		_goals_live(dt)
 		if orders: orders.tick(dt)
-	var piv: Vector3 = body[active].position if active != "oven" else K.PAN
-	if stirring:
-		stir_ang += dt * 5.2; V[active].stir(); var rr := .058 if active == "pan" else .045
-		var nt := Vector2(cos(stir_ang) * rr, sin(stir_ang * 1.0) * rr * .8 + sin(stir_ang * .37) * .02); vel2 = (nt - tip2) / maxf(dt, .001); tip2 = nt
-		hands.go_tip(piv + Vector3(tip2.x, .022, tip2.y), Vector3(-14, -22, 33) if active == "pan" else Vector3(-24, -20, 60), 28)
-		if fmod(stir_ang, 1.7) < dt * 5.2: Sfx.play("grind", .18)
-	elif not busy:
-		if hands.tool == "spatula" and focus == "pan": hands.go_tip(piv + Vector3(.07, .06 if active == "pan" else .17, .03), Vector3(-12, -22, 26 if active == "pan" else 45), 9)
-		elif not (focus == "board" and not board.is_empty() and hands.tool == "pisau"):
-			if hands.tool != "" and not focus in ["pan","board"]: hands.set_tool("")
-			hands.go(0, idle_pos(0), Vector3(cam.rotation_degrees.x * .35, 12, 0)); if hand.is_empty() and hands.tool == "": hands.pose(0, "idle")
-	if not busy and focus == "pan" and hand.is_empty():
-		hands.go_palm(1, K.PAN + Vector3(-.170, .071, .218), Vector3(-6, 50, -8)); hands.pose(1, "grip")
-	elif not busy and not (focus == "board" and board.has("cf")): hands.go(1, idle_pos(1), Vector3(cam.rotation_degrees.x * .35, -12, 0)); hands.pose(1, "idle")
-	body.pan.get_child(2).rotation_degrees.y = -38
-	hands.tick(dt, cam)
+	_arms(dt)
 	for n in V:
-		VV[n].tick(dt, tip2, vel2, stirring and n == active)
+		VV[n].tick(dt, tip2, vel2, stirring and not busy and n == active and hands.tool == "spatula" and not tooling)
 		var lv: float = V[n].level
 		if K.flames.has(n): K.flames[n].set_shader_parameter("power", 0.0 if lv <= 0 else .35 + lv * .15)
 		K.knobs[n].rotation_degrees.y = -lv * 42.0
@@ -687,6 +714,33 @@ func _process(dt: float) -> void:
 	Sfx.loop("sizzle", clampf(maxf(V.pan.sizzle, V.pot.sizzle) * .55, 0, .6)); Sfx.loop("boil", maxf(V.pan.boil, V.pot.boil) * .5)
 	ui_t += dt
 	if ui_t > .2: ui_t = 0; hud.live()
+
+func _arms(dt: float) -> void:
+	## saat tidak ada urutan aktif: mengaduk, membawa benda, siaga alat, atau diam alami
+	I.cut_tick(dt); var free := not busy and not tooling and not over
+	if free:
+		var t: String = hands.tool; var inv: bool = focus in ["pan","pot"]
+		if stirring and hand.is_empty():
+			if t != "spatula": _equip("spatula")
+			else: V[active].stir(); var nt: Vector2 = I.stir(dt, body[active].position, active); vel2 = (nt - tip2) / maxf(dt, .001); tip2 = nt; if fmod(stir_ang, 1.7) < dt * 5.2: Sfx.play("grind", .18)
+		elif hands.held: I.carry()
+		elif t == "saringan" and hand.has("mix"): hands.tip("sc_hold", cpos + Basis(Vector3.UP, hands.body.yaw) * Vector3(-.05, -.32, -.42), Hands.q(-14, -14, 0), .4, "Hold")
+		elif t == "spatula" and inv: hands.tip("sp_rest", body[active].position + Vector3(.045, .075 if active == "pan" else .17, .02), Hands.q(-20, -10, 6), .35, "Hold")
+		elif t == "pisau" and focus == "board" and board.has("cf"): pass
+		elif t == "pisau" and focus == "board": hands.tip("kn_rest", K.BOARD + Vector3(.10, .045, .02), Hands.q(2, -26, -32), .3, "Hold")
+		elif t != "": _equip("")
+		elif not (focus == "board" and board.has("cf")): I.idle(0)
+		if focus == "pan" and hand.is_empty() and (stirring or t == "spatula"): I.hold_handle(.45)
+		elif focus == "pot" and stirring: I.hold_ears(false)
+		elif not (focus == "board" and board.has("cf")): I.idle(1)
+	else:   # tangan yang tidak dipakai urutan tetap mengikuti tubuh
+		for i in 2:
+			var mo = hands.A[i].mo
+			if hands.A[i].follow.is_valid(): continue
+			if mo.key == "idle" or mo.key == "carry" or mo.t > mo.T + (.05 if mo.key == "lift" else .22):
+				if i == 0 and hands.held: I.carry()
+				elif i == 1 or hands.tool == "": I.idle(i)
+	hands.tick(dt, deg_to_rad(yaw - look.x), cpos, deg_to_rad(clampf(pitch - look.y, -80, 60)))
 
 func _step_changed() -> void:
 	Sfx.play("ding", .5); refresh(); guide()

@@ -241,3 +241,16 @@ func bake(root: Node3D, shadow := true) -> Node3D:
 		k.get_parent().remove_child(k); out.add_child(k); k.transform = tr2
 	root.free()
 	return out
+
+func clip(n: Node3D, x: float, sgn := 1.0, flesh := Color(.9, .85, .7)) -> void:
+	## potong tampilan bahan pada bidang x (dunia); dipanggil lagi untuk menggeser bidang
+	for m in n.find_children("*", "GeometryInstance3D", true, false):
+		var sm = m.get_meta("clip") if m.has_meta("clip") else null
+		if sm == null:
+			var o = m.material_override if m.material_override else (m.get_active_material(0) if m is MeshInstance3D else null)
+			if o is ShaderMaterial: sm = o.duplicate()
+			else:
+				sm = ShaderMaterial.new(); sm.shader = food_shader; sm.set_shader_parameter("vari", .04); sm.set_shader_parameter("tint", Color.WHITE)
+				if o is BaseMaterial3D: sm.set_shader_parameter("tint", o.albedo_color); if o.albedo_texture: sm.set_shader_parameter("tex", o.albedo_texture); sm.set_shader_parameter("use_tex", 1.0)
+			sm.set_shader_parameter("clip_on", 1.0); sm.set_shader_parameter("flesh", flesh); m.material_override = sm; m.set_meta("clip", sm)
+		sm.set_shader_parameter("clip_x", x); sm.set_shader_parameter("clip_sgn", sgn)
