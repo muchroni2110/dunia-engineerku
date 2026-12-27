@@ -693,7 +693,9 @@ func _process(dt: float) -> void:
 	var kb := Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	if kb.length() > 0: walk = kb.normalized()
 	elif not hud.stick_on: walk = Vector2.ZERO
-	var k := 1.0 - exp(-6.5 * dt); cvel += ((tpos - cpos) * 44.0 - cvel * 13.2) * dt; cpos += cvel * dt; cam.position = cpos + hands.body.lean * .85; cam.fov = lerpf(cam.fov, 50.0 if focus in ["board","pan","pot","plate","sink"] else 60.0, 1.0 - exp(-4.0 * dt))
+	var k := 1.0 - exp(-6.5 * dt); var ns := maxi(1, ceili(dt * 60.0))
+	for i in ns: cvel += ((tpos - cpos) * 44.0 - cvel * 13.2) * dt / ns; cpos += cvel * dt / ns      # langkah kecil: stabil di perangkat lambat
+	cam.position = cpos + hands.body.lean * .85; cam.fov = lerpf(cam.fov, 50.0 if focus in ["board","pan","pot","plate","sink"] else 60.0, 1.0 - exp(-4.0 * dt))
 	var want := Vector3(deg_to_rad(clampf(pitch - look.y, -80, 60)), deg_to_rad(yaw - look.x), 0)
 	cam.rotation = Vector3(lerp_angle(cam.rotation.x, want.x, k * 1.3), lerp_angle(cam.rotation.y, want.y, k * 1.3), 0)
 	# simulasi

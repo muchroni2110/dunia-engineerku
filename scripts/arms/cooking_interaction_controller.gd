@@ -192,7 +192,7 @@ func cut_begin(item: Node3D, f: String, base_x: float) -> void:
 		A.follow(1, "mortar", func(): return [mortar.global_position + Vector3(-.055, .032, .01), A.euler(1, Vector3(4, 10, -62)), Vector3(0, -.026, -.092)], .1, "Hold"); g.create_tween().tween_property(mortar, "position", P, .35).set_trans(Tween.TRANS_SINE); await w(.3); await equip("ulekan"); A.follow(0, "pestle", _pestle, .25, "Scrape")
 	else: await unequip(); A.pose(0, "flat"); A.pose(1, "flat" if f != "e" else "cup"); A.follow(0, "press", _press.bind(0), .25, "Rotate"); A.follow(1, "press1", _press.bind(1), .3, "Rotate")
 
-func stroke() -> void: cut.q = mini(cut.q + 1, 3)
+func stroke() -> void: cut.q += 1        # semua ketukan dihitung; antrean panjang dipercepat di cut_tick
 
 func _knife() -> Array:
 	var ph: float = cut.ph; var rest: float = cut.top + .012; var y := rest; var z := 0.0; var pt := 0.0
@@ -218,7 +218,7 @@ func _press(i: int) -> Array:
 func cut_tick(dt: float) -> void:
 	if not cut.on: return
 	if cut.ph >= 1.0:
-		if cut.q > 0: cut.q -= 1; cut.ph = 0.0; cut.hit = false; cut.d = .25 if cut.q == 0 else .16
+		if cut.q > 0: cut.q -= 1; cut.ph = 0.0; cut.hit = false; cut.d = .25 if cut.q == 0 else (.16 if cut.q < 3 else .11)
 		else: return
 	cut.ph = minf(1.0, cut.ph + dt / cut.d)
 	if not cut.hit and cut.ph >= .62: cut.hit = true; g.cut_event()
@@ -327,7 +327,10 @@ func pour_strainer(k: String, begin: Callable, land: Callable, tg := {}) -> void
 func gather(pile: Node3D, it: Dictionary) -> void:
 	## tangan kiri memegang mangkuk, tangan kanan meraup potongan dan menjatuhkannya ke mangkuk, lalu mangkuk dioper
 	await unequip(); var e := it.duplicate(); e.bowl = true; var nd := node_for(e); var n: Node3D = nd[0]; var inner: Node3D = nd[2]; inner.visible = false; g.add_child(n); var bp: Vector3 = K.BOARD + Vector3(-.155, .012, .13); n.global_position = Vector3(-1.13, K.TOP, -.34)
-	var cb: Vector3 = Vector3(0, -(.052 + .0215 * A.sc), -.086 * A.sc); A.wrap(1, nd[1], .015); A.follow(1, "gb", func(): return [n.global_position + Vector3(0, .026, 0), A.euler(1, Vector3(8, 26, -62)), cb], .3, "Reach")
+	var cb: Vector3 = Vector3(0, -(.052 + .0215 * A.sc), -.086 * A.sc); A.wrap(1, nd[1], .015); var lp := [n.global_position]; A.follow(1, "gb", func():
+		if is_instance_valid(n) and n.is_inside_tree(): lp[0] = n.global_position
+		return [lp[0] + Vector3(0, .026, 0), A.euler(1, Vector3(8, 26, -62)), cb]
+	, .3, "Reach")
 	var P: Vector3 = pile.global_position; var cr = Vector3(0, -.034, -.125) * A.sc; A.pose(0, "cup"); A.at(0, "ga1", P + Vector3(.05, .05, .02), q(-14, 28, 6), cr, .34, "Reach"); await w(.3); A.wrap(1, nd[1]); g.create_tween().tween_property(n, "global_position", bp, .34).set_trans(Tween.TRANS_SINE)
 	A.at(0, "ga2", P + Vector3(.012, .012, .0), q(-18, 34, 8), cr, .2, "Scrape", 0.0); await w(.2); A.pose(0, "fist", 6.0); var off := pile.global_position - wrist(0); var hold := [true]
 	A.at(0, "ga3", bp + Vector3(.015, .105, -.005), q(-10, 34, 4), cr, .36, "Transfer", .1); var t0: float = A.clock
@@ -335,7 +338,7 @@ func gather(pile: Node3D, it: Dictionary) -> void:
 	A.pose(0, "open", 20.0); var h := Node3D.new(); g.add_child(h); h.global_position = pile.global_position; var gt := pile.global_transform; pile.get_parent().remove_child(pile); h.add_child(pile); pile.global_transform = gt
 	var jb = tr.spill(h, pile, {"c":bp + Vector3(0, .008, 0), "r0":.026, "r1":.054, "h":.042, "top":.004}, Vector3(.001, 0, 0), Callable(), .12)
 	for x in jb.P: x.s = 2; x.v = Vector3(0, -.05, 0)
-	await _drain(jb, .55); h.queue_free(); inner.visible = true; n.set_meta("pile", inner); await grab(n, nd[1], "Grab"); A.pose(1, "open")
+	await _drain(jb, .55); h.queue_free(); inner.visible = true; n.set_meta("pile", inner); await grab(n, nd[1], "Grab"); A.pose(1, "open"); idle(1)
 
 func open_door() -> void:
 	## tangan kiri memegang gagang dan menarik pintu mengikuti engselnya

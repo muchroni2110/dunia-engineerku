@@ -12,4 +12,5 @@ func tick(dt: float, cam_yaw: float, base: Vector3, pitch: float, wrists: Array,
 		if wrists[i] == null: continue
 		var s := shoulder(base, pitch, 1.0 if i == 0 else -1.0, sc); var v: Vector3 = wrists[i] - s; var ex := v.length() - reach * .93
 		if ex > 0.0: var q := v.normalized() * ex; if q.length() > need.length(): need = q
-	need = need.limit_length(.75); var acc := (need - lean) * 90.0 - lv * 19.0; lv += acc * dt; lean += lv * dt     # pegas teredam: tubuh punya massa
+	need = need.limit_length(.75); var ns := maxi(1, ceili(dt * 60.0)); var h := dt / ns
+	for i in ns: lv += ((need - lean) * 90.0 - lv * 19.0) * h; lean = (lean + lv * h).limit_length(.8)     # pegas teredam: tubuh punya massa
