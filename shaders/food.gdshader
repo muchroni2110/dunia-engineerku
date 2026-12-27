@@ -8,6 +8,11 @@ uniform float wet = 0.35;
 uniform float vari = 0.22;
 uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float use_tex = 0.0;
+uniform sampler2D nor : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float use_nor = 0.0;
+uniform float use_orm = 0.0;
+uniform float cut = 0.0;
 // bidang potong dunia: buang bagian di kanan (sgn 1) / kiri (sgn -1) garis x; sisi dalam dicat warna daging bahan
 uniform float clip_on = 0.0;
 uniform float clip_x = 0.0;
@@ -25,7 +30,7 @@ void fragment(){
  float a = n3(op * freq), b = n3(op * freq * 3.7 + 5.0);
  float k = a * 0.65 + b * 0.35;
  vec3 c = tint.rgb * ic.rgb;
- if (use_tex > 0.5) c *= texture(tex, UV).rgb;
+ if (use_tex > 0.5) { vec4 tx = texture(tex, UV); if (tx.a < cut) discard; c *= tx.rgb; }
  if (tint2.a > 0.0) c = mix(c, tint2.rgb, smoothstep(0.5, 0.62, a) * tint2.a);
  c *= 1.0 + (k - 0.5) * 2.0 * vari;
  // ic.a menyimpan kecokelatan: 1 = mentah, 0 = gosong
@@ -33,6 +38,8 @@ void fragment(){
  c = mix(c, vec3(0.20,0.075,0.02), smoothstep(0.35, 0.75, br * 0.9 + (k - 0.5) * 0.7) * min(br * 1.6, 1.0));
  ALBEDO = c;
  ROUGHNESS = clamp(0.75 - wet * 0.55 + (b - 0.5) * 0.25, 0.12, 1.0);
+ if (use_orm > 0.5) { vec3 o = texture(orm, UV).rgb; ROUGHNESS = clamp(o.g + 0.06, 0.12, 1.0); AO = o.r; AO_LIGHT_AFFECT = 0.35; }
+ if (use_nor > 0.5) { NORMAL_MAP = texture(nor, UV).rgb; NORMAL_MAP_DEPTH = 0.9; }
  SPECULAR = 0.35 + wet * 0.3;
  BACKLIGHT = c * 0.25;
  if (clip_on > 0.5 && !FRONT_FACING) { ALBEDO = flesh.rgb * (0.92 + 0.16 * (k - 0.5)); ROUGHNESS = 0.35; NORMAL = normalize((VIEW_MATRIX * vec4(clip_sgn, 0.0, 0.0, 0.0)).xyz); BACKLIGHT = vec3(0.0); }

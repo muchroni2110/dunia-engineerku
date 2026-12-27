@@ -171,8 +171,8 @@ func _items() -> void:
 	# botol, baris tengah
 	n = L.b.size()
 	for i in n:
-		var id2: String = L.b[i]; var p2 := Vector3(-1.2 + i * 1.12 / (n - 1), 1.655, -.93); var w := Food.whole(id2); w.position = p2; w.scale = Vector3(1, .98, 1); bk.add_child(w)
-		_label(p2 + Vector3(0, .058, .035), Db.ing[id2].n.replace("Minyak goreng", "Minyak").replace(" bersih", ""), 20, id2 in ["santan"])
+		var id2: String = L.b[i]; var p2 := Vector3(-1.2 + i * 1.12 / (n - 1), 1.655, -.93); var w := Food.whole(id2, false, 1); w.position = p2; w.scale = Vector3(1, .98, 1); bk.add_child(w)
+		_label(p2 + (Vector3(0, -.014, .075) if Food.Lib.has(id2) else Vector3(0, .058, .035)), Db.ing[id2].n.replace("Minyak goreng", "Minyak").replace(" bersih", ""), 20, id2 in ["santan"])
 		spots.append({"t":"ing","id":id2,"p":p2 + Vector3(0, .1, 0),"r":.055})
 	# kaleng kering, baris atas
 	n = L.d.size()
@@ -181,28 +181,26 @@ func _items() -> void:
 		if id3 == "roti":
 			var b := Food.bun(); b.position = p3; bk.add_child(b)
 		else:
+			var js := minf(1.0, (.97 / (n - 1)) / .128); var jg := Node3D.new(); jg.position = p3; jg.scale = Vector3(js, 1, js); bk.add_child(jg); var bk0 := bk; var p30 := p3; bk = jg; p3 = Vector3.ZERO
 			Mk.put(bk, Mk.lathe([0, 0, .058, 0, .061, .005, .061, .2, .058, .206], 26), Mk.glass(), p3); Mk.put(bk, Mk.cyl(.062, .062, .024, 26), Mk.mat(Color("c79a5b"), .55), p3 + Vector3(0, .216, 0))
 			if Db.ing[id3].shape == "powder": Mk.put(bk, Mk.cyl(.056, .056, .15, 22), Mk.food(Db.ing[id3].c1, 170, .15, .16), p3 + Vector3(0, .08, 0))
 			else:
 				for j in 40: Mk.put(bk, Mk.cyl(.0016, .0016, .17, 5), Mk.food(Db.ing[id3].c1, 30, .3, .05), p3 + Vector3(cos(j * 2.4) * .05 * sqrt(j / 40.0), .09, sin(j * 2.4) * .05 * sqrt(j / 40.0)), Vector3(sin(j) * 4, 0, cos(j) * 4), false)
-		_label(p3 + Vector3(0, .07, .064), Db.ing[id3].n, 22); spots.append({"t":"ing","id":id3,"p":p3 + Vector3(0, .1, 0),"r":.08})
-	# peti sayur, rak kanan 3 baris
-	n = L.c.size(); var per := int(ceil(n / 3.0))
-	for i in n:
-		var id4: String = L.c[i]; var row := i / per; var col := i % per; var g := Node3D.new(); g.position = Vector3(.115 + col * 1.24 / (per - 1), [1.32, 1.655, 1.99][row], -.93); bk.add_child(g)
-		var cw := 1.24 / (per - 1) - .012; var tilt := Node3D.new(); tilt.rotation_degrees.x = 27; tilt.position = Vector3(0, .035, 0); g.add_child(tilt); var wm: Material = Mk.tmat("Wood050_C", 3.0, .7, Color(.95, .8, .62), "", false) if not pro else Mk.steel(.35)
-		Mk.box(tilt, Vector3(cw, .006, .19), wm, Vector3(0, .012, 0), .002)
-		for s in [-1, 1]: Mk.box(tilt, Vector3(cw, .055, .007), wm, Vector3(0, .038, s * .093), .002); Mk.box(tilt, Vector3(.007, .055, .19), wm, Vector3(s * (cw / 2 - .004), .038, 0), .002)
-		_fill(tilt, id4, cw - .02)
-		_label(g.position + Vector3(0, .012, .112), Db.ing[id4].n, 22); spots.append({"t":"ing","id":id4,"p":g.position + Vector3(0, .07, .02),"r":.08})
+			if Food.Lib.has(id3) and Db.ing[id3].shape == "powder": var hp := Food.whole(id3, false, 1); hp.position = Vector3(0, .150, 0); hp.scale = Vector3(1.78, 1.2, 1.78); bk.add_child(hp)
+			bk = bk0; p3 = p30
+		_label(p3 + Vector3(0, .07, .064), Db.ing[id3].n, 22 if n < 9 else 19); spots.append({"t":"ing","id":id3,"p":p3 + Vector3(0, .1, 0),"r":.08})
+	# peti sayur, rak kanan 3 baris; dua laci dorong: 0 = bahan harian, 1 = buah & bahan tambahan
+	var main_c: Array = []; var ext_c: Array = []
+	for q in L.c: (ext_c if Db.ing[q].shape == "glb" else main_c).append(q)
+	pages = [_crates(main_c, 0), _crates(ext_c, 1)]; pages[1].position.z = -.6; pages[1].visible = false
 	# kulkas
 	n = L.f.size()
 	for i in n:
 		var id5: String = L.f[i]; var row2 := i / 4; var col2 := i % 4; var p5 := Vector3(1.68 + col2 * .2, [1.264, .884, 1.644, .504][row2], -.68)
-		if not id5 in ["susu"]: Mk.put(bk, Mk.lathe([0, .003, .07, .003, .085, .012, .087, .014, .084, .011, .07, 0, 0, 0], 26), Mk.mat(Color("f4f2ee"), .25), p5)
-		var w5 := Food.whole(id5); w5.position = p5 + Vector3(0, .004, 0); w5.rotation_degrees.y = 25; bk.add_child(w5)
+		if not id5 in ["susu","krim"]: Mk.put(bk, Mk.lathe([0, .003, .07, .003, .085, .012, .087, .014, .084, .011, .07, 0, 0, 0], 26), Mk.mat(Color("f4f2ee"), .25), p5)
+		var w5 := Food.whole(id5, false, 1); w5.position = p5 + Vector3(0, .004, 0); w5.rotation_degrees.y = 25; bk.add_child(w5)
 		if id5 in ["telur"]:
-			for k in 3: var e := Food.whole("telur"); e.position = p5 + Vector3(0, .004, -.05 + k * .045); e.rotation_degrees.y = k * 9; bk.add_child(e)
+			for k in 3: var e := Food.whole("telur", false, 1); e.position = p5 + Vector3(0, .004, -.05 + k * .045); e.rotation_degrees.y = k * 9; bk.add_child(e)
 		_label(p5 + Vector3(0, -.012, .195), Db.ing[id5].n, 24, false); spots.append({"t":"ing","id":id5,"p":p5 + Vector3(0, .05, 0),"r":.09})
 	add_child(Mk.bake(bk)); st.queue_free()
 	# talenan
@@ -216,15 +214,36 @@ func _items() -> void:
 		bowls.append({"n":b2,"it":{}}); spots.append({"t":"bowl","i":bowls.size() - 1,"p":b2.position + Vector3(0, .03, 0),"r":.075})
 	spots.append({"t":"plate","p":PLATE + Vector3(0, .02, 0),"r":.17})
 
+var pages: Array = []; var page := 0
+
+func _crates(L: Array, pg: int) -> Node3D:
+	var bk := Node3D.new(); var n := L.size(); var per := int(ceil(n / 3.0)); var lb := Node3D.new(); var from := get_child_count()
+	for i in n:
+		var id4: String = L[i]; var row := i / per; var col := i % per; var g := Node3D.new(); g.position = Vector3(.115 + col * 1.24 / (per - 1), [1.32, 1.655, 1.99][row], -.93); bk.add_child(g)
+		var cw := 1.24 / (per - 1) - .012; var tilt := Node3D.new(); tilt.rotation_degrees.x = 27; tilt.position = Vector3(0, .035, 0); g.add_child(tilt); var wm: Material = Mk.tmat("Wood050_C", 3.0, .7, Color(.95, .8, .62), "", false) if not pro else Mk.steel(.35)
+		cw = minf(cw, .235); Mk.box(tilt, Vector3(cw, .006, .19), wm, Vector3(0, .012, 0), .002)
+		for s in [-1, 1]: Mk.box(tilt, Vector3(cw, .055, .007), wm, Vector3(0, .038, s * .093), .002); Mk.box(tilt, Vector3(.007, .055, .19), wm, Vector3(s * (cw / 2 - .004), .038, 0), .002)
+		_fill(tilt, id4, cw - .02)
+		_label(g.position + Vector3(0, .012, .112), Db.ing[id4].n, 22); spots.append({"t":"ing","id":id4,"p":g.position + Vector3(0, .07, .02),"r":.08,"pg":pg})
+	var out := Mk.bake(bk); add_child(out)
+	for c in get_children().slice(from): if c is Label3D: remove_child(c); lb.add_child(c)
+	out.add_child(lb); return out
+
+func set_page(p: int) -> void:
+	## rak dorong: set lama masuk ke dalam lemari, set baru meluncur keluar
+	if p == page: return
+	var a: Node3D = pages[page]; var b: Node3D = pages[p]; page = p; b.visible = true; Sfx.play("drawer", .7, Vector3(.7, 1.65, -.9))
+	var tw := create_tween(); tw.tween_property(a, "position:z", -.6, .28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN); tw.tween_callback(func(): a.visible = false); tw.tween_property(b, "position:z", 0.0, .32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
 func _fill(par: Node3D, id: String, w: float) -> void:
 	## isi peti dengan beberapa bahan utuh
-	var N := {"b_merah":[7,.05],"b_putih":[7,.05],"tomat":[5,.066],"kentang":[5,.07],"jeruk_nipis":[7,.05],"jahe":[4,.07],"b_bombay":[3,.085],"kol":[1,0],"cabai":[8,.04],"cabai_rawit":[9,.04],"wortel":[7,.03],"timun":[6,.034],"serai":[4,.04],"daun_bawang":[4,.04],"daun_salam":[7,.03],"daun_jeruk":[7,.03]}.get(id, [3,.04]) as Array
+	var N := {"b_merah":[7,.05],"b_putih":[7,.05],"tomat":[5,.066],"kentang":[5,.07],"jeruk_nipis":[7,.05],"jahe":[4,.07],"b_bombay":[3,.085],"kol":[1,0],"cabai":[8,.04],"cabai_rawit":[9,.04],"wortel":[7,.03],"timun":[6,.034],"serai":[4,.04],"daun_bawang":[4,.04],"daun_salam":[4,.03],"daun_jeruk":[4,.03],"lemon":[6,.05],"apel":[4,.08],"jeruk":[4,.08],"pisang":[3,.04],"stroberi":[4,.05],"alpukat":[4,.08],"jagung":[4,.05],"jamur":[4,.05],"brokoli":[2,.1],"kembang_kol":[1,0],"paprika_segar":[3,.08],"lengkuas":[4,.06],"kunyit_segar":[6,.05],"daun_ketumbar":[2,.04]}.get(id, [3,.04]) as Array
 	for i in N[0]:
-		var f := Food.whole(id); var a = i * 2.4; var q := sqrt((i + .2) / N[0]); f.position = Vector3(cos(a) * q * w * .34, .026 + .014 * (i % 3), sin(a) * q * .066); f.rotation_degrees.y = i * 70.0
-		if id in ["wortel","timun","serai","daun_bawang","cabai","cabai_rawit","daun_salam","daun_jeruk"]:
+		var f := Food.whole(id, false, 1); var a = i * 2.4; var q := sqrt((i + .2) / N[0]); f.position = Vector3(cos(a) * q * w * .34, .026 + .014 * (i % 3), sin(a) * q * .066); f.rotation_degrees.y = i * 70.0
+		if id in ["wortel","timun","serai","daun_bawang","cabai","cabai_rawit","daun_salam","daun_jeruk","jagung","pisang"]:
 			f.rotation_degrees.y = 90 + (i % 3 - 1) * 9; f.position = Vector3((float(i) / maxf(N[0] - 1, 1) - .5) * w * .74, .026 + .013 * (i % 2), .012 if id == "wortel" else 0.0)
 			if id in ["serai","daun_bawang"]: f.scale = Vector3(.8, 1, 1)
-		if id == "kol": f.scale = Vector3.ONE * minf(1.0, w / .16); f.position = Vector3(0, .0, 0)
+		if id in ["kol","kembang_kol"]: f.scale = Vector3.ONE * minf(1.0, w / .17); f.position = Vector3(0, .0, 0)
 		if id in ["kangkung","bayam","selada","seledri","basil","tauge"]: f.position.y = .02; f.scale = Vector3.ONE * (1.0 if id != "kangkung" else 1.15)
 		par.add_child(f)
 
@@ -268,6 +287,7 @@ func pick(o: Vector3, d: Vector3) -> Dictionary:
 	## Raycast ke titik interaksi (bola batas); terdekat ke garis pandang menang.
 	var best := {}; var bs := 1e9
 	for s in spots:
+		if s.has("pg") and s.pg != page: continue
 		var v: Vector3 = s.p - o; var t := v.dot(d)
 		if t < .1: continue
 		var dist := (v - d * t).length()

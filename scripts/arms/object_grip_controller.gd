@@ -12,7 +12,9 @@ static func profile(it: Dictionary, bowl: bool, node: Node3D) -> Dictionary:
 	var sh: String = Db.ing[it.id].shape
 	if bowl: return {"kind":"bowl","r":.052,"y":.026,"g":it.g + 180.0}
 	if sh == "bottle":
-		if it.id in ["santan", "susu"]: return {"kind":"bottle","r":.036,"y":.085,"h":.05,"g":it.g + 400.0,"mouth":.165}
+		if it.id == "susu": return {"kind":"bottle","r":.036,"y":.085,"h":.05,"g":it.g + 400.0,"mouth":.195}
+		if it.id == "krim": return {"kind":"bottle","r":.034,"y":.065,"h":.045,"g":it.g + 300.0,"mouth":.135}
+		if it.id in ["santan"]: return {"kind":"bottle","r":.036,"y":.085,"h":.05,"g":it.g + 400.0,"mouth":.165}
 		if it.id == "gochujang": return {"kind":"ball","r":.036,"y":.032,"g":it.g + 200.0}
 		return {"kind":"bottle","r":.0305,"y":.078,"h":.045,"g":it.g + 350.0,"mouth":.228}
 	if Db.ing[it.id].st == "j" and it.f == "": return {"kind":"bottle","r":.0415,"y":.055,"h":.025,"g":it.g + 150.0,"mouth":.125}

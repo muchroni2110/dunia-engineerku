@@ -29,6 +29,7 @@ func _ready() -> void:
 		printerr(("OK " if g.over else "MACET "), id, " nilai=", int(g.last.get("total", -1)), " waktu=", int(g.t_real), "d goals=", g.check_goals(g.last) if md.has("m") else "", " kurang=", g.last.get("why", []).map(func(x): return x[0]) if g.last.get("total", 0) < 85 else "")
 		if not g.over: bad += 1; printerr("   langkah: ", g.run.steps[g.run.i] if g.run and not g.run.done() else "-", " sug=", g.sug, " hand=", g.hand.get("id", ""), " board=", g.board.get("id", ""), " pan=", g.V.pan.T, " ", g.V.pan.water, " pot=", g.V.pot.T)
 		await snap("done_" + id)
+	if Sfx.log_on: printerr("BUNYI ", Sfx.history.reduce(func(a, x): a[x] = a.get(x, 0) + 1; return a, {}))
 	printerr("BOT selesai, macet=", bad); get_tree().quit(bad)
 func play(id: String) -> void:
 	var g = m.cook; var n := 0; var last := ""; var stirc := 0

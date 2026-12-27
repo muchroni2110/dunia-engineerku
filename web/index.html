@@ -30,8 +30,8 @@ const $=i=>document.getElementById(i),msg=$('msg'),fill=document.querySelector('
 const touch=matchMedia('(pointer:coarse)').matches;
 function fail(t){msg.textContent=t;$('bar').style.display='none';go.textContent='Muat ulang';go.style.display='block';go.onclick=()=>location.reload();}
 // Mesin disimpan terkompresi (deflate) supaya di bawah batas ukuran berkas Cloudflare, dibuka di browser.
-window.fetch=function(u,o){const s=typeof u==='string'?u:u.url;if(!/godot\.wasm(\?|$)/.test(s))return of(u,o);
- return of('godot.wasm.z',o).then(r=>{if(!r.ok)return r;return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw')),{status:200,headers:{'Content-Type':'application/wasm'}});});};
+window.fetch=function(u,o){const s=typeof u==='string'?u:u.url;const w=/godot\.wasm(\?|$)/.test(s),k=/game\.pck(\?|$)/.test(s);if(!w&&!k)return of(u,o);
+ return of(w?'godot.wasm.z':'game.pck',o).then(r=>{if(!r.ok)return r;return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw')),{status:200,headers:{'Content-Type':w?'application/wasm':'application/octet-stream'}});});};
 window.rcsReady=function(){fill.style.width='100%';msg.textContent=touch?'Paling nyaman dengan layar mendatar.':'Klik untuk mulai. Suara dapur akan aktif.';$('bar').style.display='none';go.style.display='block';go.focus();
  go.onclick=()=>{if(touch){const d=document.documentElement;(d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}
   $('load').style.opacity=0;setTimeout(()=>$('load').remove(),520);$('rot').classList.add('on');$('canvas').focus();};};
@@ -39,7 +39,7 @@ if(typeof DecompressionStream==='undefined'){fail('Browser ini terlalu lama. Per
 try{const miss=Engine.getMissingFeatures({threads:false});if(miss.length){fail('Browser ini belum mendukung: '+miss.join(', '));return;}}catch(e){}
 const TOTAL=24500000;const args=(new URLSearchParams(location.search)).has('bot')?['--bot']:[];
 const engine=new Engine({args:args.length?['--',...args]:[],canvasResizePolicy:2,executable:'godot',mainPack:'game.pck',focusCanvas:true,experimentalVK:false,gdextensionLibs:[],fileSizes:{},ensureCrossOriginIsolationHeaders:false});
-let fake=0;engine.startGame({onProgress:(c,t)=>{const p=Math.min(96,c/46000000*100);if(p>fake){fake=p;fill.style.width=p+'%';msg.textContent='Mengunduh dapur… '+Math.round(c/1048576)+' MB';}if(p>=95)msg.textContent='Menata bahan dan peralatan…';}})
+let fake=0;engine.startGame({onProgress:(c,t)=>{const p=Math.min(96,c/64000000*100);if(p>fake){fake=p;fill.style.width=p+'%';msg.textContent='Mengunduh dapur… '+Math.round(c/1048576)+' MB';}if(p>=95)msg.textContent='Menata bahan dan peralatan…';}})
  .catch(e=>{console.error(e);fail('Dapur gagal dimuat. Periksa koneksi lalu muat ulang.');});
 })();
 </script>

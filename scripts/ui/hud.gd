@@ -93,6 +93,7 @@ func update() -> void:
 		for a2 in A:
 			var id2: String = a2[0]; var big: bool = id2 in ["stir", "chop"]
 			acts.add_child(UI.round_btn(a2[1], a2[2], func(dn): game.act(id2, dn), id2 == s, 92 if big else 72))
+	var ov := maxf(0.0, acts.get_child_count() * 80.0 + 26.0 - (get_viewport_rect().size.x * .5 - 288.0)); var nb: Control = bar_box.get_parent(); nb.offset_left = -minf(ov, get_viewport_rect().size.x * .5 - 288.0 - 128.0); nb.offset_right = nb.offset_left      # bilah navigasi bergeser supaya tidak tertutup tombol aksi
 	heat.visible = game.focus in ["pan", "pot", "oven"]; live(); quick()
 
 func _row(par: Control, t: String, st: int, _i := -1) -> void:
@@ -151,6 +152,7 @@ func close_pop() -> void: if pop: pop.queue_free(); pop = null
 func qty(id: String) -> void:
 	var d: Dictionary = Db.ing[id]; var need: float = Db.need(game.rec, id) if not game.rec.is_empty() else 0.0; var st: float = d.step * d.gpu; var cur := [need if need > 0 else (100.0 if d.u in ["g", "ml"] else d.gpu)]
 	var v := popup(); var h := UI.hbox(14); v.add_child(h); h.add_child(main.thumbs.rect("i:" + id, 76)); var hv := UI.vbox(2); h.add_child(hv); hv.size_flags_horizontal = SIZE_EXPAND_FILL; hv.add_child(UI.label(d.n, 22, UI.CREAM, true)); hv.add_child(UI.label(d.cat + " · " + {"f":"simpan di kulkas","j":"toples kering","d":"wadah kedap","b":"suhu ruang, tertutup","c":"rak sejuk"}[d.st], 15, Color(1, 1, 1, .6)))
+	hv.add_child(UI.label("Stok %s · segar %d%% · tahan %s" % [Db.amount(id, game.store.left(id)), int(game.store.freshness(id, d)), game.store.shelf_life(d)], 14, Color(1, 1, 1, .62)))
 	hv.add_child(UI.label("Resep: " + Db.amount(id, need) if need > 0 else "Takaran bebas", 15, UI.GOLD.lightened(.2)))
 	var r := UI.hbox(12); r.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(r); var l := UI.label(Db.amount(id, cur[0]), 24, UI.CREAM, true); l.custom_minimum_size.x = 150; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r.add_child(UI.button("", func(): cur[0] = maxf(st, cur[0] - st); l.text = Db.amount(id, cur[0]), "dark", "minus")); r.add_child(l); r.add_child(UI.button("", func(): cur[0] += st; l.text = Db.amount(id, cur[0]), "dark", "plus"))

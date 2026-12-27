@@ -17,6 +17,7 @@ func _ready() -> void:
 	var th := Theme.new(); th.default_font_size = 17; root.theme = th
 	apply_quality(); get_window().size_changed.connect(fit_ui); show_screen("home")
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.rcsReady && window.rcsReady()", true)
+	if OS.has_environment("SHELF"): add_child(load("res://tests/shelf_shot.gd").new())
 	if OS.has_environment("BOT"): add_child(load("res://tests/bot.gd").new())
 
 func apply_quality() -> void:

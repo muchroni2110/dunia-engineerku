@@ -1,4 +1,5 @@
 extends RefCounted
+const Lib := preload("res://scripts/ingredients/ingredient_library.gd")
 ## Bentuk visual bahan: utuh, terkupas, dan setiap hasil potongan.
 static var _c := {}
 
@@ -18,14 +19,13 @@ static func _glb(n: String, target: float) -> Node3D:
 	m.free()
 	return holder
 
-static func whole(id: String, peeled := false) -> Node3D:
+static func whole(id: String, peeled := false, lod := 0, open := false) -> Node3D:
+	if Lib.has(id) and Lib.MAP[id].has("w"): return Lib.whole(id, peeled, lod, open)
 	var d: Dictionary = Db.ing[id]; var c: Color = d.c1; var r := Node3D.new()
 	match d.shape:
 		"onion":
 			if peeled: Mk.put(r, _m("onp", func(): return Mk.lathe([0,0, .018,.003, .036,.02, .037,.034, .026,.055, .008,.066, 0,.068], 24, 9, .012)), Mk.food(Color("efe4c4"), 60, .7, .08))
 			else: r = _glb("yellow_onion", .1)
-		"ginger": r = _glb("food_ginger_01", .11)
-		"lime": r = _glb("food_lime_01", .05)
 		"shallot":
 			for i in 3: Mk.put(r, _m("shl", func(): return Mk.lathe([0,0, .006,.001, .0125,.009, .013,.016, .008,.026, .0025,.034, .001,.04, 0,.041], 18, 5, .03)), Mk.food(c if not peeled else Color("d9a3bd"), 90, .5, .3), Vector3([-.016, .015, .002][i], .012, [.004, .008, -.014][i]), Vector3(70, i * 130.0, 0))
 		"garlic":
@@ -143,6 +143,8 @@ static func grains(r: Node3D, n: int, R: float, H: float) -> void:
 
 # --- potongan: mesh satu potong, berat per potong (gram), warna ---
 static func piece_mass(id: String, f: String) -> float:
+	if Lib.has_piece(id, f) and not id in ["nasi","beras","steak","paha","ikan_utuh","daun_salam","daun_jeruk","udang","serai"]: return {"bayam":1.1,"kangkung":2.4,"basil":.35,"daun_ketumbar":.35 if f == "" else .08,"keju":.35,"kol":.30,"beras_merah":.28,"giling":3.4,"paprika_segar":.9 if f == "i" else .5}.get(id, Lib.piece_mass(id, f))
+	if id == "ikan_utuh": return 250.0 if f == "" else 95.0
 	if id in ["nasi","beras"]: return .28
 	if id in ["spageti","mie","kwetiau"]: return 3.2
 	if id == "tauge": return .9
@@ -158,9 +160,10 @@ static func piece_mass(id: String, f: String) -> float:
 	if id == "adonan": return 250.0
 	if id == "roti": return 60.0
 	if id == "serai": return 15.0
-	return {"i":1.7,"d":1.9,"c":.22,"h":.5,"g":4.0,"p":22.0,"k":1.1,"b":150.0,"t":150.0,"":float(Db.ing[id].gpu)}[f]
+	return {"s":.4,"i":1.7,"d":1.9,"c":.22,"h":.5,"g":4.0,"p":22.0,"k":1.1,"b":150.0,"t":150.0,"":float(Db.ing[id].gpu)}[f]
 
 static func piece(id: String, f: String) -> Mesh:
+	if Lib.has_piece(id, f): return Lib.piece(id, f)
 	if id in ["nasi","beras"]: return _m("grn", func(): return Mk.loft([[Vector3(-.0038,0,0),.0003,.0003],[Vector3(-.0032,0,0),.0015,.0013],[Vector3(0,0,.0002),.0020,.0017],[Vector3(.0032,0,0),.0015,.0013],[Vector3(.0038,0,0),.0003,.0003]], 6))
 	if id in ["spageti","mie","kwetiau"]:
 		var tk := .0011 if id != "kwetiau" else .0022
@@ -231,6 +234,12 @@ static func color(b: Dictionary) -> Color:
 	if b.b > 0.05 and b.b < 1.0: r = Color(r.r, r.g, r.b, r.a).lerp(Color(.72, .42, .14, r.a), b.b * .45)
 	return r
 
+static func tint(b: Dictionary) -> Color:
+	## untuk potongan bertekstur: perubahan warna relatif terhadap mentah (tekstur sudah membawa warna dasar)
+	var c := color(b)
+	if not Lib.has_piece(b.id, b.f): return c
+	var z := color({"id":b.id,"f":b.f,"c":0.0,"b":0.0,"d":b.d}); return Color(clampf(c.r / maxf(z.r, .08), .12, 1.9), clampf(c.g / maxf(z.g, .08), .12, 1.9), clampf(c.b / maxf(z.b, .08), .12, 1.9), c.a)
+
 static func pile(id: String, f: String, g: float, R := .045, b := {}) -> Node3D:
 	## tumpukan potongan di talenan / mangkuk
 	var r := Node3D.new(); var d: Dictionary = Db.ing[id]
@@ -248,7 +257,7 @@ static func pile(id: String, f: String, g: float, R := .045, b := {}) -> Node3D:
 	var ab := mm.mesh.get_aabb(); var big := maxf(ab.size.x, ab.size.z); var vol := ab.size.x * ab.size.y * ab.size.z * cnt * .8
 	var rr := minf(R, maxf(sqrt(cnt) * big * .33, big * .1)) if cnt > 1 else 0.0
 	var H := minf(vol / maxf(PI * rr * rr * .5, .00001), rr * .8) if cnt > 1 else 0.0
-	var col := color(b); mm.set_instance_count(cnt)
+	var col := tint(b); mm.set_instance_count(cnt)
 	for i in cnt:
 		var u := fmod(i * .6180339, 1.0); var q := sqrt((i + .3) / cnt); var a := i * 2.39996
 		var y := H * (1.0 - q * q) * (.35 + .65 * u) - ab.position.y + .0005
@@ -260,6 +269,7 @@ static func pile(id: String, f: String, g: float, R := .045, b := {}) -> Node3D:
 	return r
 
 static func pmat(id: String, _f: String) -> Material:
+	if Lib.has_piece(id, _f): return Lib.material(id)
 	var c2 := Color(0, 0, 0, 0); var vr := .12; var wet := .6; var fr := 90.0
 	if id in ["ayam","sapi","steak","giling","ikan"]: vr = .2; wet = .8; fr = 70.0
 	if id in ["nasi","beras"]: vr = .05; wet = .55

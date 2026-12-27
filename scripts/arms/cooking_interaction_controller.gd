@@ -45,7 +45,7 @@ func equip(t: String) -> void:
 	# rotasi tangan yang membuat gagang di telapak searah gagang di meja, dibatasi agar alami
 	var hr := q(-16, -16, -6) if t != "ulekan" else q(0, 16, -70); var p := hx.origin
 	A.grip_handle(0, Hands.MOUNT[t].y, A.HR, .02); A.at(0, "equip1", p + Vector3(.0, .05, .02), hr, m.origin, dur(0, p) * .9, "Reach"); await hit(0, dur(0, p) * .85)
-	A.at(0, "equip2", p, hr, m.origin, .14, "Grab", 0.0); await hit(0, .11, .008); A.grip_handle(0, Hands.MOUNT[t].y); await w(.07); A.set_tool_node(t, n); Sfx.play("put", .3)
+	A.at(0, "equip2", p, hr, m.origin, .14, "Grab", 0.0); await hit(0, .11, .008); A.grip_handle(0, Hands.MOUNT[t].y); await w(.07); A.set_tool_node(t, n); Sfx.play("knife" if t in ["pisau", "pengupas"] else ("spatula" if t in ["spatula", "saringan"] else "put"), .22, n.global_position)
 
 func unequip() -> void:
 	var t: String = A.tool
@@ -53,7 +53,7 @@ func unequip() -> void:
 	var x: Transform3D = tools[t].x; var hr := q(-16, -16, -6) if t != "ulekan" else q(0, 16, -70); var T := dur(0, x.origin) * .85
 	A.at(0, "putback", x.origin + Vector3(0, .004, 0), hr, A.mount(t).origin, T, "Place"); await hit(0, T * .95, .012)
 	if A.tool != t: return
-	var n: Node3D = A.release_tool(g); g.create_tween().tween_property(n, "global_transform", x, .09); A.pose(0, "open"); Sfx.play("put", .3)
+	var n: Node3D = A.release_tool(g); g.create_tween().tween_property(n, "global_transform", x, .09); A.pose(0, "open"); var tl: String = A.tool; Sfx.play("knife" if tl in ["pisau", "pengupas"] else ("spatula" if tl in ["spatula", "saringan"] else "put"), .5, n.global_position)
 
 # ---------- memegang & menaruh ----------
 func node_for(it: Dictionary) -> Array:
@@ -62,7 +62,7 @@ func node_for(it: Dictionary) -> Array:
 	if jar:
 		Mk.put(n, Mk.lathe([0, 0, .038, 0, .041, .004, .041, .085, .036, .1, .034, .104], 24), Mk.glass()); wn = Node3D.new(); n.add_child(wn)
 		Mk.put(wn, Mk.lathe([0, .003, .037, .003, .0385, .008, .0385, .06, .02, .063, 0, .064], 20), Mk.food(Db.ing[it.id].c1, 150, .1, .3))
-	elif sh == "bottle" and not it.get("bowl", false): wn = Food.whole(it.id); n.add_child(wn)
+	elif sh == "bottle" and not it.get("bowl", false): wn = Food.whole(it.id, false, 0, true); n.add_child(wn)
 	elif bowl:
 		Food.bowl(n, .058)
 		if it.has("mix"): wn = g._mix_pile(it.mix)
@@ -80,7 +80,7 @@ func grab(n: Node3D, p: Dictionary, lead := "Reach") -> void:
 	A.wrap(0, p, .017, 9.0); var off: Vector3 = Basis(r) * Vector3(.0, .035, .055) + Vector3(0, .012, 0); var T := dur(0, C, p.g * .4)
 	A.at(0, "g1%d" % n.get_instance_id(), C + off, r, c, T, lead); await hit(0, T * .93)
 	A.at(0, "g2%d" % n.get_instance_id(), C, r, c, .17, "Approach", 0.0); await hit(0, .15, .006)
-	A.wrap(0, p, 0.0, 20.0); A.A[0].mo.state = "Grab"; await w(.10); A.attach(n, p); Sfx.play("put", .45)
+	A.wrap(0, p, 0.0, 20.0); A.A[0].mo.state = "Grab"; await w(.10); A.attach(n, p); Sfx.play("plating" if p.kind == "bowl" else "put", .25, n.global_position)
 	var up := .05 / W.slow(p.g); A.at(0, "lift", C + Vector3(0, up, .02), r, c, .18 * W.slow(p.g), "Lift", 0.0); await w(.14 * W.slow(p.g))
 
 func carry() -> void:
@@ -92,7 +92,7 @@ func put_down(P: Vector3, key := "pd") -> Node3D:
 	## turunkan benda sampai alasnya menyentuh permukaan P, buka jari, tarik tangan
 	var p: Dictionary = A.held_p; var r: Quaternion = A.euler(0, Grip.KIND[p.kind].grasp); var c: Vector3 = A.contact(0, p); var C := P + Vector3(0, p.y, 0); var T := dur(0, C, p.g)
 	A.at(0, key + "1", C + Vector3(0, .045, .01), r, c, T, "Move"); await hit(0, T * .92); A.at(0, key + "2", C, r, c, .17 * W.slow(p.g), "Place", 0.0); await hit(0, .16 * W.slow(p.g), .006)
-	var n: Node3D = A.detach(g); n.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), P); Sfx.play("put", .6); A.wrap(0, p, .018, 16.0); A.at(0, key + "3", C + Basis(r) * Vector3(0, .03, .06), r, c, .2, "Release", 0.0); await w(.09); A.pose(0, "idle", 7.0)
+	var n: Node3D = A.detach(g); n.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), P); Sfx.play("plate_set" if p.kind in ["bowl", "bottle"] else "put", .5, P); A.wrap(0, p, .018, 16.0); A.at(0, key + "3", C + Basis(r) * Vector3(0, .03, .06), r, c, .2, "Release", 0.0); await w(.09); A.pose(0, "idle", 7.0)
 	return n
 
 func discard(n: Node3D) -> void:
@@ -146,7 +146,7 @@ func pour(k: String, it: Dictionary, begin: Callable, land: Callable, tg := {}) 
 	# titik tuang: bibir wadah tetap di atas sasaran selama berputar
 	var full := deg_to_rad(112.0 if p.kind == "bottle" and liquid else (128.0 if p.kind == "bottle" else 106.0)); var amt: float = 0.0 if it.has("mix") else it.g; var Tr := .5 * W.slow(p.g); var s := [0.0, 0.0]; A.A[0].mo.state = "Pour"
 	var fn := func() -> Array: var a: float = s[0] + s[1]; return [C + Vector3(-.018 * sin(a), .012 * sin(a), 0), Quaternion(Vector3(0, 0, 1), a) * r0, c]
-	A.follow(0, "pour", fn, .12, "Pour"); var tw = g.create_tween(); tw.tween_method(func(v): s[0] = v, 0.0, full, Tr).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); Sfx.play("pour" if liquid else "put", .6)
+	A.follow(0, "pour", fn, .12, "Pour"); var tw = g.create_tween(); tw.tween_method(func(v): s[0] = v, 0.0, full, Tr).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); if not liquid: Sfx.play("rice" if it.get("id", "") in ["beras", "nasi", "beras_merah", "kedelai", "kacang_merah", "tepung", "gula", "garam", "panko", "wijen"] else "plating", .5, C)
 	if liquid or (p.kind == "bottle"):
 		var span := clampf(.35 + amt / 420.0, .4, 1.5) if liquid else .45; var e := 0.0; var col: Color = Db.ing[it.id].c1; var first := true; var mh: float = p.get("mouth", .052)
 		while e < span and is_instance_valid(n):
@@ -154,7 +154,7 @@ func pour(k: String, it: Dictionary, begin: Callable, land: Callable, tg := {}) 
 			if fl > 0.0:
 				if first: first = false; begin.call()
 				e += dt * fl; land.call(clampf(e / span, 0, 1), t.c)
-			tr.flow(mo, n.global_basis.y.normalized(), t.c.y, fl * (1.0 if liquid else .55), col); await g.get_tree().process_frame
+			tr.flow(mo, n.global_basis.y.normalized(), t.c.y, fl * (1.0 if liquid else .55), col, "pour_pot" if amt > 60.0 else "pour_sauce"); await g.get_tree().process_frame
 			if g.over: break
 		if first: begin.call()
 		land.call(1.0, t.c)
@@ -185,7 +185,7 @@ func cut_begin(item: Node3D, f: String, base_x: float) -> void:
 	var a := 9.0; var b := -9.0; var h := 0.0
 	for m in item.find_children("*", "VisualInstance3D", true, false): var bb: AABB = m.global_transform * m.get_aabb(); a = minf(a, bb.position.x); b = maxf(b, bb.end.x); h = maxf(h, bb.end.y - K.BOARD.y)
 	cut = {"q":0,"ph":1.0,"x":b,"x0":a,"x1":b,"top":h,"f":f,"hit":false,"on":true,"z":item.global_position.z,"d":.24}
-	var knife: bool = f in ["i", "d", "c", "p", "k"]
+	var knife: bool = f in ["i", "d", "c", "p", "k", "s"]
 	if knife: await equip("pisau"); A.follow(0, "chop", _knife, .22, "Chop"); A.pose(1, "claw", 10.0); A.follow(1, "claw", _claw, .35, "Hold")
 	elif f == "h":
 		var P = K.BOARD + Vector3(-.0, 0, .01); A.pose(1, "cup"); A.at(1, "mor", mortar.position + Vector3(-.06, .03, 0), A.euler(1, Vector3(4, 10, -60)), Vector3(0, -.03, -.09), .3, "Reach"); await w(.28)
@@ -234,7 +234,7 @@ func peel(item: Node3D, under: Node3D, flesh: Color) -> void:
 	var c: Vector3 = A.mount("pengupas") * Hands.TIPS.pengupas; under.visible = true; Mk.clip(item, b + .01, 1.0, flesh); Mk.clip(under, b + .01, -1.0, flesh); var n := 5; var x := b
 	for i in n:
 		var x2 := lerpf(b, a, float(i + 1) / n); A.at(0, "pe%da" % i, Vector3(x + .012, K.BOARD.y + h + .012, z - .01 + .006 * (i % 3)), q(-14, -20, 14), c, .13, "Peel", .2); await w(.12)
-		A.at(0, "pe%db" % i, Vector3(x2 + .006, K.BOARD.y + h + .001, z - .01 + .006 * (i % 3)), q(-18, -26, 16), c, .15, "Peel", 0.0); Sfx.play("grind", .35)
+		A.at(0, "pe%db" % i, Vector3(x2 + .006, K.BOARD.y + h + .001, z - .01 + .006 * (i % 3)), q(-18, -26, 16), c, .15, "Peel", 0.0); Sfx.play("peel", .7, Vector3(x, K.BOARD.y, z))
 		for s in 4: await w(.035); var xs := lerpf(x, x2, (s + 1) / 4.0); Mk.clip(item, xs, 1.0, flesh); Mk.clip(under, xs, -1.0, flesh)
 		x = x2
 	A.at(0, "peup", K.BOARD + Vector3(.09, .10, .06), q(-10, -20, 6), c, .22, "Return"); await w(.12)
@@ -284,7 +284,7 @@ func serve_from(k: String, begin: Callable, land: Callable) -> void:
 	if pile.get_child_count() > 0: jb = tr.spill(src, pile, t, Vector3(lx, 0, 0), ld, .55); jb.tilt = .42
 	var tw = g.create_tween(); tw.tween_method(func(a: float): var B := Basis(Vector3(0, 0, 1), a); b.transform = Transform3D(B, lipw - B * lp), -.12, full, T1).set_trans(Tween.TRANS_SINE)
 	if k == "pan": A.follow(0, "scoop2", func(): var ph: float = A.clock * 6.0; return [b.global_transform * Vector3(.01 - .075 * cos(ph), .024 + .022 * maxf(0.0, -sin(ph)), .018 * sin(ph * .5)), q(-20, -14, 6), A.mount("spatula") * Hands.TIPS.spatula], .2, "Scrape")
-	var e := 0.0; Sfx.play("pour" if liq > 60 else "plate", .6)
+	var e := 0.0; Sfx.play("plating", .6, K.PLATE)
 	while e < T1 + (.9 if liq > 60 else .35) or (jb and jb.done < jb.n and e < 2.6):
 		e += g.get_process_delta_time(); if liq > 60: tr.flow(b.global_transform * lp, (b.global_basis.x - b.global_basis.y * .2).normalized(), t.c.y + .02, clampf((absf(b.rotation.z) - .55) / .4, 0, 1) * 1.8, col)
 		await g.get_tree().process_frame
@@ -294,7 +294,7 @@ func serve_from(k: String, begin: Callable, land: Callable) -> void:
 	await _move_body(b, Transform3D(tilt0, lipw - tilt0 * lp + Vector3(0, .03, 0)), .24, 0.0)
 	# kembalikan alat ke tempatnya, mata pemain tetap ke piring
 	A.pose(0, "idle", 6.0) if k != "pot" and k != "pan" else null
-	await _move_body(b, home, .6, .06); Sfx.play("put", .5); for a in A.A: a.load = 0.0
+	await _move_body(b, home, .6, .06); Sfx.play("pan_set" if k != "oven" else "drawer", .7, b.global_position); for a in A.A: a.load = 0.0
 	A.pose(1, "open")
 	if k == "pan": await unequip()
 
@@ -302,7 +302,7 @@ func scoop(v, vw) -> Array:
 	## saringan: celup, sendok, angkat, tiriskan
 	await equip("saringan"); var b: Node3D = g.body[g.active]; var y0: float = .06 if g.active == "pot" else .035; var up: float = .20 if g.active == "pot" else .12; var c: Vector3 = A.mount("saringan") * Hands.TIPS.saringan
 	if g.active == "pan": hold_handle()
-	A.at(0, "sc1", b.global_position + Vector3(-.03, up, .02), q(-26, -14, 6), c, .3, "Move"); await w(.28); A.at(0, "sc2", b.global_position + Vector3(-.03, y0, .02), q(-34, -14, 10), c, .22, "Scrape", 0.0); await w(.2); A.at(0, "sc3", b.global_position + Vector3(.03, y0, .0), q(-20, -14, 6), c, .22, "Scrape", 0.0); Sfx.play("water" if v.water > 50 else "put", .3); await w(.2)
+	A.at(0, "sc1", b.global_position + Vector3(-.03, up, .02), q(-26, -14, 6), c, .3, "Move"); await w(.28); A.at(0, "sc2", b.global_position + Vector3(-.03, y0, .02), q(-34, -14, 10), c, .22, "Scrape", 0.0); await w(.2); A.at(0, "sc3", b.global_position + Vector3(.03, y0, .0), q(-20, -14, 6), c, .22, "Scrape", 0.0); Sfx.play("spatula", .4, b.global_position); await w(.2)
 	var m: Dictionary = v.take_solids(); vw.sync(); if m.is_empty(): return [m, null]
 	var pl: Node3D = g._mix_pile(m.mix); pl.position = Vector3(0, -.026, -.195); A.tool_node.add_child(pl); A.at(0, "sc4", b.global_position + Vector3(.02, up + .03, .02), q(-16, -14, 0), c, .4, "Lift", 0.0); await w(.55); return [m, pl]
 
@@ -343,7 +343,7 @@ func gather(pile: Node3D, it: Dictionary) -> void:
 func open_door() -> void:
 	## tangan kiri memegang gagang dan menarik pintu mengikuti engselnya
 	var d: Node3D = K.fridge_door; var c := Vector3(0, -(.011 + .0215 * A.sc), -.088 * A.sc); var cp = c / A.sc; A.pose(1, A.A[1].fing.solve(cp - Vector3(.04, 0, 0), cp + Vector3(.04, 0, 0), .0115))
-	A.follow(1, "door", func(): return [d.global_transform * Vector3(-.82, .02, .05), Quaternion(Vector3.UP, d.rotation.y * .45) * A.euler(1, Vector3(4, 4, -84)), c], .42, "Reach"); await hit(1, .42); Sfx.play("door"); var tw = g.create_tween(); tw.tween_property(d, "rotation_degrees:y", 100.0, .8).set_trans(Tween.TRANS_SINE); await w(.42); A.pose(1, "open"); A.move(1, "dooroff", idle_wrist(1), q(-12, -12, 20), .4, "Release")
+	A.follow(1, "door", func(): return [d.global_transform * Vector3(-.82, .02, .05), Quaternion(Vector3.UP, d.rotation.y * .45) * A.euler(1, Vector3(4, 4, -84)), c], .42, "Reach"); await hit(1, .42); Sfx.play("fridge", .8, d.global_position); var tw = g.create_tween(); tw.tween_property(d, "rotation_degrees:y", 100.0, .8).set_trans(Tween.TRANS_SINE); await w(.42); A.pose(1, "open"); A.move(1, "dooroff", idle_wrist(1), q(-12, -12, 20), .4, "Release")
 
 func idle_wrist(i: int) -> Vector3:
 	var s: float = A.A[i].side; var b := Basis(Vector3.UP, A.body.yaw); var dn := clampf(-g.cam.rotation_degrees.x / 55.0, 0.0, 1.0); var p: Vector3 = g.cpos + b * Vector3(s * lerpf(.185, .20, dn), lerpf(-.35, -.36, dn) + .003 * sin(A.clock * 1.3 + i), lerpf(-.33, -.17, dn) + (.012 if i == 0 else -.008))

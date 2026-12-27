@@ -1,9 +1,9 @@
 extends Node
 ## Basis data bahan, resep, dan misi (IngredientManager + RecipeManager).
-const FORMS := {"i":"Iris","d":"Dadu","c":"Cincang","h":"Haluskan","g":"Geprek","p":"Potong","k":"Korek api","b":"Balut tepung","t":"Bentuk patty","r":"Giling pipih","e":"Pecahkan","u":"Suwir"}
-const FORM_ADJ := {"":"utuh","i":"iris","d":"dadu","c":"cincang","h":"halus","g":"geprek","p":"potong","k":"korek api","b":"berbalut tepung","t":"patty","r":"pipih","e":"dipecah"}
-const THICK := {"i":3.0,"d":9.0,"c":2.0,"h":1.0,"g":8.0,"p":22.0,"k":3.0,"b":15.0,"t":18.0,"r":6.0,"e":6.0}
-const STROKES := {"i":7,"d":8,"c":10,"h":8,"g":3,"p":5,"k":8,"b":4,"t":4,"r":5,"e":1}
+const FORMS := {"i":"Iris","d":"Dadu","c":"Cincang","h":"Haluskan","g":"Geprek","p":"Potong","k":"Korek api","b":"Balut tepung","t":"Bentuk patty","r":"Giling pipih","e":"Pecahkan","u":"Suwir","s":"Sisir"}
+const FORM_ADJ := {"":"utuh","i":"iris","d":"dadu","c":"cincang","h":"halus","g":"geprek","p":"potong","k":"korek api","b":"berbalut tepung","t":"patty","r":"pipih","e":"dipecah","s":"pipil"}
+const THICK := {"i":3.0,"d":9.0,"c":2.0,"h":1.0,"g":8.0,"p":22.0,"k":3.0,"b":15.0,"t":18.0,"r":6.0,"e":6.0,"s":8.0}
+const STROKES := {"i":7,"d":8,"c":10,"h":8,"g":3,"p":5,"k":8,"b":4,"t":4,"r":5,"e":1,"s":6}
 var ing := {}
 var recipes := {}
 var order: Array = []

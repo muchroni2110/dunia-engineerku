@@ -92,7 +92,9 @@ func _arm_mesh(skin_m: Material) -> void:
 	var L := U + F; var full: bool = female or G.s.sleeve == "panjang"
 	var P := [[.02, .046, .046], [-.10, .045, .047], [-U + .06, .040, .043], [-U + .02, .0385, .042], [-U - .01, .039, .042], [-U - .05, .0415, .040], [-U - .10, .040, .037], [-L + .10, .0335, .0285], [-L + .05, .0285, .0225], [-L + .02, .0268, .0195], [-L, .0264, .0187], [-L - .014, .0262, .0184]]
 	var R := []
-	for p in P: R.append([p[0], p[1] * sc, p[2] * sc, -.0004])
+	for p in P:
+		if full and p[0] > -L + .055: continue      # lengan panjang: tidak ada kulit sama sekali di balik kain, jadi mustahil menembus
+		R.append([p[0], p[1] * sc, p[2] * sc, -.0004])
 	_tube(R, skin_m)
 	var stop := -L + (.016 if full else .150); var S := []; var n := 34
 	for i in n + 1:

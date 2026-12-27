@@ -108,7 +108,7 @@ func _pieces(dt: float, tip: Vector2, vel: Vector2, stirring: bool, dep: float) 
 	var push := vel.limit_length(.9) * dt * .9; var fr := .062
 	for k in groups:
 		var g: Dictionary = groups[k]; var mm: MultiMesh = g.mi.multimesh; var b: Dictionary = g.b
-		var col := Food.color(b); var a0 := col.a
+		var col := Food.tint(b); var a0 := col.a
 		if sauce.a > 0 and not pizza and v.batches.size() > 1: col = col.lerp(Color(col.r * sauce.r, col.g * sauce.g, col.b * sauce.b), sauce.a * (.6 if b.d.k == "p" else 1.0) if b.f != "b" else 0.0); col.a = a0
 		var big: float = g.big; var lim := maxf(R - big * .75, 0.0); var n: int = g.n; var few := n <= 6
 		var fl: bool = dep > g.h * 1.6 and dep > .012

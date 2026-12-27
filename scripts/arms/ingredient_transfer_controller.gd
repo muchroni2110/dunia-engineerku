@@ -71,12 +71,13 @@ func _draw_job(j: Job) -> void:
 		elif is_instance_valid(j.solid): j.solid.global_transform = p.x; j.solid.visible = p.s < 3
 
 # ---------- cairan ----------
-func flow(mouth: Vector3, dir: Vector3, y: float, f: float, c: Color) -> void:
-	stream = {"m":mouth,"d":dir,"y":y,"f":f,"c":c}
+func flow(mouth: Vector3, dir: Vector3, y: float, f: float, c: Color, snd := "pour_sauce") -> void:
+	stream = {"m":mouth,"d":dir,"y":y,"f":f,"c":c,"n":snd}
 
 func _process(_dt: float) -> void:
 	st_im.clear_surfaces()
-	if stream.is_empty() or stream.f < .03: return
+	if stream.is_empty() or stream.f < .03: Sfx.loop("pour_pot", 0.0); Sfx.loop("pour_sauce", 0.0); return      # bunyi tuang hanya saat cairan benar-benar mengalir
+	var deep: bool = stream.get("n", "") == "pour_pot"; Sfx.loop("pour_pot" if deep else "pour_sauce", clampf(.25 + stream.f * .5, 0, .8), stream.m); Sfx.loop("pour_sauce" if deep else "pour_pot", 0.0)
 	var s := stream; var v: Vector3 = s.d * .28; var m: Vector3 = s.m; var hh := maxf(m.y - s.y, .001); var T := (v.y + sqrt(maxf(v.y * v.y + 2.0 * Gv * hh, .0001))) / Gv; var N := 12; var R: Array = []; var ti := Time.get_ticks_msec() * .001
 	for i in N + 1:
 		var t := T * i / N; var p := m + v * t - Vector3(0, .5 * Gv * t * t, 0); var sp := (v - Vector3(0, Gv * t, 0)).length(); var r: float = .0062 * sqrt(s.f) * sqrt(.45 / maxf(sp, .45)) * (1.0 + .12 * sin(i * 1.9 - ti * 30.0)); R.append([p, r])
