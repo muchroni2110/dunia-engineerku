@@ -15,13 +15,18 @@ func _ready() -> void:
 	fill_l = DirectionalLight3D.new(); fill_l.rotation_degrees = Vector3(-22, 25, 0); fill_l.light_energy = .28; fill_l.light_color = Color(1, .95, .88); add_child(fill_l)
 	layer = CanvasLayer.new(); add_child(layer); root = Control.new(); UI.full(root); layer.add_child(root); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var th := Theme.new(); th.default_font_size = 17; root.theme = th
-	apply_quality(); show_screen("home")
+	apply_quality(); get_window().size_changed.connect(fit_ui); show_screen("home")
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.rcsReady && window.rcsReady()", true)
 	if OS.has_environment("BOT"): add_child(load("res://tests/bot.gd").new())
 
 func apply_quality() -> void:
 	var q := G.quality(); var v := get_viewport(); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; v.scaling_3d_scale = [.6, .8, 1.0, 1.0][q]
-	get_window().content_scale_factor = 1.3 if G.is_touch() else 1.0
+	fit_ui()
+
+func fit_ui() -> void:
+	# teks lebih besar di layar sentuh, tetapi lebar virtual minimal 1160 supaya bilah atas muat
+	var z := Vector2(get_window().size); var w := maxf(1280.0, 720.0 * z.x / maxf(z.y, 1.0))
+	get_window().content_scale_factor = clampf(w / 1160.0, 1.0, 1.3) if G.is_touch() else 1.0
 
 func ensure_kitchen() -> void:
 	if K and k_style == G.s.kitchen + str("tanaman" in G.s.owned): return
