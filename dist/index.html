@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#243447">
+<title>Real Cooking Simulator</title>
+<meta name="description" content="Simulator memasak 3D: suhu, takaran, dan teknik sungguhan, langsung di browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9a441' stroke-width='2'><path d='M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z'/><path d='M6 17h12'/></svg>">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b2734;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4efe6}
+#canvas{display:block;width:100%;height:100%;outline:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(120% 90% at 50% 20%,#33485f 0,#243447 45%,#17212c 100%);transition:opacity .5s;z-index:3}
+#load svg{width:64px;height:64px}h1{margin:0;font-size:clamp(24px,5vw,40px);letter-spacing:-.01em}p{margin:0;color:#c9c6bf;font-size:16px;max-width:34em;line-height:1.45}
+#bar{width:min(340px,76vw);height:8px;border-radius:4px;background:#0004;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#d9a441;transition:width .2s}
+button{display:none;border:0;border-radius:14px;background:#d9a441;color:#1b2734;font:700 19px system-ui,sans-serif;padding:14px 40px;cursor:pointer}button:focus-visible{outline:3px solid #fff}
+#rot{display:none;position:fixed;inset:0;z-index:2;background:#17212cf2;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:19px;line-height:1.5}
+@media (orientation:portrait) and (pointer:coarse){#rot.on{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Browser ini tidak mendukung canvas.</canvas>
+<div id="rot"><div><b>Putar HP ke posisi mendatar</b><br>Dapur butuh layar lebar.</div></div>
+<div id="load"><svg viewBox="0 0 24 24" fill="none" stroke="#d9a441" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+<h1>Real Cooking Simulator</h1><p id="msg">Menyiapkan dapur…</p><div id="bar"><i></i></div><button id="go">Masuk ke dapur</button></div>
+<script src="godot.js"></script>
+<script>
+(function(){
+const $=i=>document.getElementById(i),msg=$('msg'),fill=document.querySelector('#bar i'),go=$('go'),of=window.fetch.bind(window);
+const touch=matchMedia('(pointer:coarse)').matches;
+function fail(t){msg.textContent=t;$('bar').style.display='none';go.textContent='Muat ulang';go.style.display='block';go.onclick=()=>location.reload();}
+// Mesin disimpan terkompresi (deflate) supaya di bawah batas ukuran berkas Cloudflare, dibuka di browser.
+window.fetch=function(u,o){const s=typeof u==='string'?u:u.url;if(!/godot\.wasm(\?|$)/.test(s))return of(u,o);
+ return of('godot.wasm.z',o).then(r=>{if(!r.ok)return r;return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw')),{status:200,headers:{'Content-Type':'application/wasm'}});});};
+window.rcsReady=function(){fill.style.width='100%';msg.textContent=touch?'Paling nyaman dengan layar mendatar.':'Klik untuk mulai. Suara dapur akan aktif.';$('bar').style.display='none';go.style.display='block';go.focus();
+ go.onclick=()=>{if(touch){const d=document.documentElement;(d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}
+  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),520);$('rot').classList.add('on');$('canvas').focus();};};
+if(typeof DecompressionStream==='undefined'){fail('Browser ini terlalu lama. Perbarui Chrome, Edge, Firefox, atau Safari 16.4+ lalu coba lagi.');return;}
+try{const miss=Engine.getMissingFeatures({threads:false});if(miss.length){fail('Browser ini belum mendukung: '+miss.join(', '));return;}}catch(e){}
+const TOTAL=24500000;const args=(new URLSearchParams(location.search)).has('bot')?['--bot']:[];
+const engine=new Engine({args:args.length?['--',...args]:[],canvasResizePolicy:2,executable:'godot',mainPack:'game.pck',focusCanvas:true,experimentalVK:false,gdextensionLibs:[],fileSizes:{},ensureCrossOriginIsolationHeaders:false});
+let fake=0;engine.startGame({onProgress:(c,t)=>{const p=Math.min(96,c/46000000*100);if(p>fake){fake=p;fill.style.width=p+'%';msg.textContent='Mengunduh dapur… '+Math.round(c/1048576)+' MB';}if(p>=95)msg.textContent='Menata bahan dan peralatan…';}})
+ .catch(e=>{console.error(e);fail('Dapur gagal dimuat. Periksa koneksi lalu muat ulang.');});
+})();
+</script>
+</body>
+</html>

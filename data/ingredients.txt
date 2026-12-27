@@ -1,0 +1,65 @@
+#id|nama|kategori|simpan|satuan|g per satuan|langkah|bentuk 3D|warna mentah|warna matang|jenis|param matang|kepekaan gosong|tebal mm|asin,manis,asam,pedas,gurih per 100 g|bentuk potong|kupas|suhu aman
+garam|Garam|Bumbu|j|sdt|5|0.5|powder|f7f7f4|f7f7f4|q|0|0|0|100,0,0,0,0|||
+gula|Gula|Bumbu|j|sdt|4|0.5|powder|fbf6ea|e8c98a|q|0|1|0|0,100,0,0,0|||
+merica|Merica|Bumbu|j|sdt|2.5|0.25|powder|6b5d4c|5a4c3c|q|0|0|0|0,0,0,30,5|||
+ketumbar|Ketumbar|Bumbu|j|sdt|2|0.5|powder|a98652|8c6a3a|q|0|1|0|0,2,0,2,6|||
+kunyit|Kunyit|Bumbu|j|sdt|3|0.5|powder|dd9412|c98208|q|0|1|0|0,0,0,3,3|||
+paprika|Paprika bubuk|Bumbu|j|sdt|2.5|0.5|powder|b8371b|9c2c14|q|0|1|0|0,8,0,12,6|||
+jinten|Jinten|Bumbu|j|sdt|2|0.25|powder|8d6a3b|745428|q|0|1|0|0,0,0,3,6|||
+oregano|Oregano|Bumbu|j|sdt|1|0.5|powder|6d7a48|59643a|q|0|1|0|0,0,0,1,6|||
+kaldu|Kaldu bubuk|Bumbu|j|sdt|4|0.5|powder|dcb768|cfa650|q|0|0|0|45,6,0,0,40|||
+wijen|Biji wijen|Bumbu|j|sdt|3|0.5|powder|ecdcb0|c89a50|r|0|1|1|0,2,0,0,8|||
+beras|Beras|Beras & biji|d|g|1|50|powder|f3efe2|fbfaf4|s|900|0.6|2|0,3,0,0,2|||
+tepung|Tepung terigu|Tepung & kue|d|g|1|10|powder|f6f1e4|e9c987|r|0|1|1|0,2,0,0,1|||
+panko|Tepung roti|Tepung & kue|d|g|1|10|powder|eed7a6|cf9440|r|0|1|1|1,4,0,0,2|||
+spageti|Spageti kering|Beras & biji|d|g|1|20|sticks|e9c66c|f0d68c|s|540|0.5|2|0,3,0,0,2|||
+mie|Mi ramen|Beras & biji|d|g|1|20|noodle|f0d584|f5e09c|s|180|0.5|2|1,3,0,0,2|||
+kwetiau|Kwetiau kering|Beras & biji|d|g|1|20|noodle|f1ece0|f8f4ea|s|240|0.5|3|0,3,0,0,1|||
+nasi|Nasi putih dingin|Beras & biji|f|g|1|50|ricebowl|fbfaf5|f6ecd2|r|60|0.5|3|0,3,0,0,2|||
+minyak|Minyak goreng|Minyak|b|sdm|14|1|bottle|e8b93a|e8b93a|o|225|0|0|0,0,0,0,2|||
+m_wijen|Minyak wijen|Minyak|b|sdt|4.5|0.5|bottle|a8641c|a8641c|o|180|0|0|0,0,0,0,30|||
+kecap|Kecap manis|Saus & cairan|b|sdm|18|0.5|bottle|2a120a|2a120a|l|35|1.8|0|9,60,0,0,12|||
+kecap_asin|Kecap asin|Saus & cairan|b|sdm|16|0.5|bottle|3a1a0c|3a1a0c|l|65|1|0|16,3,1,0,35|||
+s_tiram|Saus tiram|Saus & cairan|b|sdm|18|0.5|bottle|44220f|44220f|l|50|1.4|0|11,18,0,0,40|||
+s_tomat|Saus tomat|Saus & cairan|b|sdm|17|1|bottle|b3230f|96200f|l|75|1.2|0|3,20,12,0,14|||
+kecap_ikan|Kecap ikan|Saus & cairan|b|sdm|17|0.5|bottle|a5571a|a5571a|l|65|1|0|22,3,0,0,45|||
+asam_jawa|Air asam jawa|Saus & cairan|b|sdm|16|0.5|bottle|6d3b18|6d3b18|l|80|1|0|0,14,50,0,2|||
+santan|Santan|Saus & cairan|b|ml|1|50|bottle|f8f4ea|f0e3c4|l|72|1|0|0,4,0,0,8|||
+air|Air bersih|Saus & cairan|b|ml|1|50|bottle|cfe4ea|cfe4ea|w|100|0|0|0,0,0,0,0|||
+gochujang|Gochujang|Saus & cairan|b|sdm|18|0.5|bottle|8e1b0c|7c170a|l|45|1.4|0|7,28,3,40,18|||
+b_merah|Bawang merah|Sayuran|c|siung|8|1|shallot|9b3f63|c98e78|a|70|1.7|22|0,8,1,3,10|ich|1|
+b_putih|Bawang putih|Sayuran|c|siung|4|1|garlic|f0e6d2|dcb670|a|45|2.3|16|0,4,0,5,14|ichg|1|
+b_bombay|Bawang bombai|Sayuran|c|buah|120|0.5|onion|e9dcc0|dcb274|a|150|1.2|60|0,9,1,3,9|idc|1|
+cabai|Cabai merah|Sayuran|c|buah|12|1|chili|c5160c|a81d0e|a|80|1.3|10|0,5,1,45,2|ich||
+cabai_rawit|Cabai rawit|Sayuran|c|buah|2|1|chili_s|d8440f|b5300e|a|60|1.3|6|0,3,1,160,2|ich||
+jahe|Jahe|Bumbu segar|c|g|1|5|ginger|e0c07c|c9a558|a|90|1.4|20|0,3,1,18,3|ihg|1|
+serai|Serai|Bumbu segar|c|batang|15|1|stalk|d5dba0|b9b67a|a|120|0.8|10|0,1,2,1,3|gi||
+daun_salam|Daun salam|Bumbu segar|c|lembar|0.5|1|leaf|3f6b2c|4a5c28|a|60|1|1|0,0,0,0,3|||
+daun_jeruk|Daun jeruk|Bumbu segar|c|lembar|0.5|1|leaf|2f6a2a|46602a|a|60|1|1|0,0,3,0,2|||
+wortel|Wortel|Sayuran|c|buah|80|0.5|carrot|e8741a|e2801f|v|420|0.8|26|0,10,0,0,3|idk|1|
+tomat|Tomat|Sayuran|c|buah|90|0.5|tomato|cc2413|c43a1c|v|120|0.3|55|0,8,10,0,10|id||
+kentang|Kentang|Sayuran|c|buah|130|1|potato|e8cf8c|efd894|v|560|0.9|55|0,3,0,0,3|dpi|1|
+kol|Kol|Sayuran|c|g|1|25|cabbage|cfe0a4|c5cf8c|v|200|0.9|80|0,6,0,0,3|ip||
+kangkung|Kangkung|Sayuran|c|g|1|50|greens|3c8a2c|2f6420|v|75|0.8|4|0,2,0,0,4|p||
+bayam|Bayam|Sayuran|c|g|1|25|greens|3f8f34|2c6424|v|50|0.8|3|0,2,0,0,4|p||
+daun_bawang|Daun bawang|Sayuran|c|batang|15|1|stalk_g|5da238|5a8a36|a|50|1.3|8|0,4,0,4,6|i||
+seledri|Seledri|Sayuran|c|batang|6|1|greens|4f9a35|48782d|a|50|1.3|4|0,2,0,0,5|ic||
+timun|Timun|Sayuran|c|buah|120|0.25|cucumber|74a848|7d9a52|r|0|0.8|32|0,3,1,0,1|ik||
+selada|Selada|Sayuran|c|g|1|10|greens|86bd4a|6e8a3e|r|0|1|3|0,2,0,0,2|i||
+tauge|Tauge|Sayuran|c|g|1|25|sprout|f1ecd6|e6dfbd|v|45|0.8|3|0,3,0,0,4|||
+jeruk_nipis|Jeruk nipis|Buah|c|buah|40|0.5|lime|7fa52e|7fa52e|r|0|0.8|38|0,4,45,0,1|i||
+basil|Daun basil|Bumbu segar|c|g|1|2|greens|3b8a34|2c5a24|a|30|1.4|1|0,1,0,0,6|i||
+telur|Telur|Telur|f|butir|55|1|egg|e0a878|fdf6e4|p|72|0.9|26|1,1,0,0,12|e||71
+ayam|Dada ayam|Daging|f|g|1|50|breast|e9b0a0|efd9bd|p|74|1|24|1,0,0,0,22|dpib||74
+paha|Paha ayam|Daging|f|potong|120|1|thigh|e6ac94|e0b98c|p|76|1|30|1,0,0,0,26|||74
+sapi|Daging sapi|Daging|f|g|1|50|beef|a02c28|7a4a34|p|71|1|40|1,0,0,0,30|dip||63
+steak|Steak sirloin|Daging|f|potong|220|1|steak|a62b2b|7d4c38|p|63|1|25|1,0,0,0,32|i||63
+giling|Daging sapi giling|Daging|f|g|1|50|mince|a83a34|76452f|p|71|1|5|1,0,0,0,30|t||71
+udang|Udang kupas|Makanan laut|f|g|1|25|shrimp|b9b3a4|f08a5c|p|63|1.1|13|2,2,0,0,28|||63
+ikan|Filet salmon|Makanan laut|f|potong|150|1|salmon|ee7d52|f0a884|p|63|1|24|1,0,0,0,26|||63
+tahu|Tahu|Lainnya|f|g|1|50|tofu|f6efdc|e6bf72|v|90|0.8|40|0,1,0,0,8|dp||
+mentega|Mentega|Susu|f|sdm|14|0.5|butter|f4d868|f0cf58|o|175|1|0|1,1,0,0,10|||
+susu|Susu cair|Susu|f|ml|1|50|bottle|fbfaf4|f6efdc|l|87|1.2|0|0,5,0,0,5|||
+keju|Keju mozzarella|Susu|f|g|1|10|cheese|f8efcf|f2cf7c|r|65|1|6|2,1,0,0,24|||
+roti|Roti burger|Tepung & kue|d|buah|60|1|bun|d99a4e|b8742c|r|0|1.4|30|1,6,0,0,3|||
+adonan|Adonan pizza|Tepung & kue|f|g|1|50|dough|f3e8cd|e6c48a|s|420|0.8|50|1,3,0,0,3|r||
