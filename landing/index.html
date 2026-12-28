@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot Gladiator Nusantara, game tanding robot untuk Android</title>
+<meta name="description" content="Rakit robotmu dan bertanding di arena. 16 robot, main sampai 4 orang lewat Wi-Fi, tanpa iklan. Rp65.000, sekali bayar. Ada demo gratis di browser.">
+<meta property="og:title" content="Robot Gladiator Nusantara"><meta property="og:description" content="Game tanding robot 3D untuk Android. Rp65.000, sekali bayar. Coba demo gratisnya."><meta property="og:image" content="{{ASAL}}/img/sampul.jpg"><meta property="og:type" content="website"><meta property="og:locale" content="id_ID"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a2684">
+<link rel="icon" href="img/ikon.png"><link rel="preload" as="font" type="font/woff2" href="img/kanit-latin-900-italic.woff2" crossorigin>
+<style>
+@font-face{font-family:Kanit;font-weight:400;src:url(img/kanit-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:Kanit;font-weight:500;src:url(img/kanit-latin-500-normal.woff2);font-display:swap}
+@font-face{font-family:Kanit;font-weight:700;src:url(img/kanit-latin-700-normal.woff2);font-display:swap}
+@font-face{font-family:Kanit;font-weight:900;font-style:italic;src:url(img/kanit-latin-900-italic.woff2);font-display:swap}
+:root{--biru:#0a2684;--biru-tua:#071a5c;--kuning:#ffc400;--aspal:#45454f;--aspal-tua:#383841;--karet:#17171c;--tepi:clamp(20px,5vw,76px)}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:400 18px/1.55 Kanit,system-ui,sans-serif;color:#fff;background:var(--biru)}
+img{max-width:100%;height:auto;display:block}a{color:inherit}h1,h2,.angka{font-weight:900;font-style:italic;line-height:.98;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(2.1rem,5.2vw,4.1rem)}h3{font-weight:700;line-height:1.2}
+.isi{max-width:1360px;margin-inline:auto;padding-inline:var(--tepi)}
+.btn{display:inline-block;padding:.72em 1.25em;font-weight:700;font-size:1.12rem;line-height:1.2;text-decoration:none;border:3px solid var(--kuning);background:var(--kuning);color:var(--karet);transform:skewX(-9deg);transition:background .15s,color .15s}.btn>span{display:block;transform:skewX(9deg)}.btn:hover{background:#fff;border-color:#fff}
+.btn.garis{background:none;border-color:#fff;color:#fff}.btn.garis:hover{background:#fff;color:var(--biru)}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}.beli :focus-visible{outline-color:var(--biru)}
+/* pembuka */
+.buka{position:relative;overflow:hidden;background:var(--biru)}
+.atas{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 60px;align-items:start;padding-top:26px}
+.atas .logo{grid-column:1/-1;width:min(330px,62vw)}.atas h1{grid-column:1/-1;font-size:clamp(3rem,7.4vw,6.7rem)}.atas p{max-width:31em;font-size:1.2rem}
+.aksi{display:flex;flex-wrap:wrap;gap:14px 20px}.kecil{font-size:1rem!important;margin-top:16px;color:#c9d5ff}
+.foto{margin-top:0}.foto img{width:100%;aspect-ratio:1920/930;object-fit:cover;object-position:50% 100%;-webkit-mask:linear-gradient(transparent,#000 24%);mask:linear-gradient(transparent,#000 24%)}
+.pembatas{height:22px;background:repeating-linear-gradient(115deg,var(--kuning) 0 34px,var(--karet) 34px 68px)}
+/* daftar robot di atas aspal arena */
+.robot{background:var(--aspal);padding-block:clamp(60px,8vw,110px)}.robot .kata{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px 60px;align-items:end}
+.robot ul{list-style:none;padding:0;margin-top:54px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:52px 26px}
+.robot li{position:relative}.robot li b{position:absolute;right:0;top:-.24em;font:italic 900 clamp(5rem,10vw,9rem)/1 Kanit;color:var(--aspal-tua);letter-spacing:-.04em}.robot li.d b{color:#a3841a}
+.robot li img{position:relative;width:100%}.robot h3{font-size:1.45rem;margin-top:8px}.robot li p{font-size:1rem;line-height:1.4;color:#dcdce4}
+/* isi game */
+.bagian{padding-block:clamp(60px,8vw,110px);background:var(--biru)}.bagian .isi{display:grid;gap:clamp(56px,8vw,110px)}
+.baris{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px 56px;align-items:center}.baris:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}.baris:nth-child(even) img{order:2}
+.baris img{width:100%;border:6px solid var(--biru-tua)}.baris p{margin-top:16px;max-width:34em}.baris h2{font-size:clamp(1.9rem,3.6vw,3rem)}
+/* demo atau lengkap */
+.banding{background:var(--biru-tua);padding-block:clamp(60px,8vw,110px)}.tabel{margin-top:34px}table{border-collapse:collapse;width:100%;font-size:1.12rem}th,td{text-align:left;padding:15px 18px 15px 0;border-bottom:2px solid #21409f;vertical-align:top}thead th{font-weight:700;font-size:1.35rem}tbody th{font-weight:400;color:#c9d5ff;width:27%}td:last-child,thead th:last-child{color:var(--kuning)}td{font-weight:500}
+.catatan{margin-top:30px;padding:18px 22px;background:var(--kuning);color:var(--karet);font-weight:500;max-width:46em}.banding .btn{margin-top:26px}
+/* pembelian */
+.beli{background:var(--kuning);color:var(--karet);padding-block:clamp(60px,8vw,110px)}.beli .isi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:44px 76px}
+.angka{font-size:clamp(4rem,9.4vw,8.4rem);margin:14px 0 .16em;letter-spacing:-.045em;white-space:nowrap}.beli .btn{background:var(--biru);border-color:var(--biru);color:#fff;font-size:1.35rem;margin-top:26px}.beli .btn:hover{background:var(--karet);border-color:var(--karet)}
+.segera{display:inline-block;margin-top:26px;padding:14px 20px;border:3px solid var(--karet);font-weight:700;font-size:1.2rem}.beli h3{font-size:1.5rem}.beli ol,.beli ul{padding-left:1.2em;margin:12px 0 34px}.beli li{margin-bottom:8px;padding-left:4px}.beli li::marker{font-weight:700}
+/* tanya jawab */
+.tanya{padding-block:clamp(60px,8vw,110px);background:var(--biru)}.tanya .isi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:26px 60px}details{border-bottom:2px solid #2a49ac}summary{cursor:pointer;font-weight:700;font-size:1.22rem;padding:17px 34px 17px 0;list-style:none;position:relative}summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;top:10px;font-size:1.8rem;font-weight:500;color:var(--kuning)}details[open] summary::after{content:"\2212"}details p{padding-bottom:20px;max-width:44em;color:#dfe6ff}
+footer{background:var(--biru-tua);padding-block:30px 40px;font-size:1rem;color:#c9d5ff}
+@media(max-width:860px){body{font-size:17px}.atas,.robot .kata,.baris,.baris:nth-child(even),.beli .isi,.tanya .isi{grid-template-columns:minmax(0,1fr)}.baris:nth-child(even) img{order:0}.atas{padding-top:20px}.foto{margin-top:-6px}.foto img{aspect-ratio:1360/850}.robot ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 16px;margin-top:40px}.robot h3{font-size:1.2rem}.robot li p{font-size:.95rem}.aksi .btn{flex:1 1 auto;text-align:center}.pembatas{height:16px}table{font-size:.98rem}th,td{padding:12px 10px 12px 0}thead th{font-size:1.05rem}tbody th{width:26%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body>
+<header class="buka"><div class="isi atas"><img class="logo" src="img/logo.webp" width="900" height="231" alt="Robot Gladiator Nusantara">
+<h1>Rakit robotmu, menangkan arenanya</h1>
+<p>Game tanding robot 3D untuk Android. Pasang senjata, masuk gelanggang, lalu lawan komputer atau sampai tiga temanmu lewat satu Wi-Fi.</p>
+<div><div class="aksi"><a class="btn" href="#beli"><span>Beli Rp65.000</span></a><a class="btn garis" href="/demo/"><span>Main demo gratis</span></a></div>
+<p class="kecil">Demo berjalan di browser dan tidak bisa multiplayer.</p></div></div>
+<picture class="foto" style="display:block"><source media="(max-width:860px)" srcset="img/hero-m.webp"><img src="img/hero.webp" width="1920" height="1080" fetchpriority="high" alt="Robot Kilat terangkat ke udara setelah dihantam robot Elang di arena"></picture></header>
+<div class="pembatas"></div>
+<main>
+<section class="robot"><div class="isi"><div class="kata"><h2>Enam belas robot, enam belas cara menang</h2><p>Ada yang memutar cakram, menggigit, melempar lawan, sampai menyembur api. Setiap robot punya nomor, senjata, dan jurusnya sendiri. Yang bernomor kuning bisa kamu coba di demo.</p></div>
+<ul>
+<li><b aria-hidden="true">01</b><img src="img/r-gasing.webp" width="440" height="302" loading="lazy" alt="Robot Gasing"><h3>Gasing</h3><p>Spinner horizontal. Jurus Putaran Penuh.</p></li>
+<li class="d"><b aria-hidden="true">02</b><img src="img/r-tombak.webp" width="440" height="302" loading="lazy" alt="Robot Tombak"><h3>Tombak</h3><p>Spinner vertikal presisi. Jurus Tikaman Presisi.</p></li>
+<li><b aria-hidden="true">03</b><img src="img/r-kilat.webp" width="440" height="302" loading="lazy" alt="Robot Kilat"><h3>Kilat</h3><p>Spinner vertikal agresif. Jurus Serbuan Kilat.</p></li>
+<li><b aria-hidden="true">04</b><img src="img/r-taji.webp" width="440" height="302" loading="lazy" alt="Robot Taji"><h3>Taji</h3><p>Spinner vertikal lincah. Jurus Amuk.</p></li>
+<li><b aria-hidden="true">05</b><img src="img/r-bedug.webp" width="440" height="302" loading="lazy" alt="Robot Bedug"><h3>Bedug</h3><p>Spinner drum. Jurus Tabuhan.</p></li>
+<li><b aria-hidden="true">06</b><img src="img/r-kala.webp" width="440" height="302" loading="lazy" alt="Robot Kala"><h3>Kala</h3><p>Lengan gergaji. Jurus Sengatan.</p></li>
+<li><b aria-hidden="true">07</b><img src="img/r-ombak.webp" width="440" height="302" loading="lazy" alt="Robot Ombak"><h3>Ombak</h3><p>Flipper hidrolik. Jurus Gulungan Ombak.</p></li>
+<li><b aria-hidden="true">08</b><img src="img/r-jotos.webp" width="440" height="302" loading="lazy" alt="Robot Jotos"><h3>Jotos</h3><p>Spinner tinju. Jurus Tinju Penuh.</p></li>
+<li class="d"><b aria-hidden="true">09</b><img src="img/r-godam.webp" width="440" height="302" loading="lazy" alt="Robot Godam"><h3>Godam</h3><p>Spinner drum berat. Jurus Hantaman Godam.</p></li>
+<li><b aria-hidden="true">10</b><img src="img/r-kembar.webp" width="440" height="302" loading="lazy" alt="Robot Kembar"><h3>Kembar</h3><p>Spinner ganda. Jurus Putar Kembar.</p></li>
+<li><b aria-hidden="true">11</b><img src="img/r-topan.webp" width="440" height="302" loading="lazy" alt="Robot Topan"><h3>Topan</h3><p>Spinner badan penuh. Jurus Badai.</p></li>
+<li><b aria-hidden="true">12</b><img src="img/r-capit.webp" width="440" height="302" loading="lazy" alt="Robot Capit"><h3>Capit</h3><p>Rahang penghancur. Jurus Gigitan Baja.</p></li>
+<li><b aria-hidden="true">13</b><img src="img/r-parang.webp" width="440" height="302" loading="lazy" alt="Robot Parang"><h3>Parang</h3><p>Kapak ayun. Jurus Tebas Beruntun.</p></li>
+<li><b aria-hidden="true">14</b><img src="img/r-banteng.webp" width="440" height="302" loading="lazy" alt="Robot Banteng"><h3>Banteng</h3><p>Tanduk piston. Jurus Seruduk.</p></li>
+<li class="d"><b aria-hidden="true">15</b><img src="img/r-naga.webp" width="440" height="302" loading="lazy" alt="Robot Naga"><h3>Naga</h3><p>Penyembur api. Jurus Napas Naga.</p></li>
+<li><b aria-hidden="true">16</b><img src="img/r-elang.webp" width="440" height="302" loading="lazy" alt="Robot Elang"><h3>Elang</h3><p>Spinner kitiran. Jurus Sambaran.</p></li>
+</ul></div></section>
+<div class="pembatas"></div>
+<section class="bagian"><div class="isi">
+<div class="baris"><img src="img/rakit.webp" width="1280" height="720" loading="lazy" alt="Layar bengkel untuk memilih senjata robot Godam"><div><h2>Bongkar, tukar, coba lagi</h2><p>Mulai dari rangka robot legenda atau dari nol. Ganti dua senjatanya, motor, roda, pelat, warna, lalu tambah robot mini yang ikut membantu. Setiap pilihan mengubah berat, kecepatan, dan daya tahannya.</p></div></div>
+<div class="baris"><img src="img/wifi.webp" width="1280" height="720" loading="lazy" alt="Empat robot bertanding dengan nama Budi, Sari, Dewi, dan Tono"><div><h2>Berempat dalam satu arena</h2><p>Satu orang membuat ruang, yang lain memasukkan kodenya. Cukup Wi-Fi atau hotspot yang sama, tanpa internet. Robot terakhir yang bertahan menang.</p></div></div>
+<div class="baris"><img src="img/hanggar.webp" width="1280" height="720" loading="lazy" alt="Layar depan game dengan robot Godam di panggung hanggar"><div><h2>Seru didengar, aman untuk anak</h2><p>Dua komentator berbahasa Indonesia mengikuti jalannya tanding dengan kalimat yang sopan. Tidak ada iklan, musik, atau pembelian di dalam game. Yang bertanding hanya robot.</p></div></div>
+</div></section>
+<section class="banding" id="demo"><div class="isi"><h2>Coba dulu, baru beli</h2>
+<div class="tabel"><table><thead><tr><td></td><th scope="col">Demo</th><th scope="col">Versi lengkap</th></tr></thead><tbody>
+<tr><th scope="row">Harga</th><td>Gratis</td><td>Rp65.000, sekali bayar</td></tr>
+<tr><th scope="row">Dimainkan di</th><td>Browser HP atau laptop</td><td>HP dan tablet Android</td></tr>
+<tr><th scope="row">Robot legenda</th><td>3 robot</td><td>16 robot</td></tr>
+<tr><th scope="row">Arena</th><td>Standar</td><td>Standar, Industri, Ekstrem, dan atur sendiri</td></tr>
+<tr><th scope="row">Rakit robot</th><td>Tidak ada</td><td>Ada, termasuk robot mini</td></tr>
+<tr><th scope="row">Multiplayer</th><td>Tidak bisa</td><td>2 sampai 4 orang lewat Wi-Fi</td></tr></tbody></table></div>
+<p class="catatan">Demo tidak bisa multiplayer. Di demo kamu hanya melawan komputer. Untuk main bersama teman, setiap HP perlu memasang versi lengkap.</p>
+<a class="btn garis" href="/demo/"><span>Main demo gratis</span></a><p class="kecil">Unduhan pertama sekitar 77 MB, sebaiknya pakai Wi-Fi.</p></div></section>
+<section class="beli" id="beli"><div class="isi"><div><h2>Versi lengkap untuk Android</h2><p class="angka">Rp65.000</p><p>Sekali bayar, tanpa langganan.</p>{{BELI}}</div>
+<div><h3>Cara membeli</h3><ol><li>Bayar di halaman lynk.id kami.</li><li>Unduh berkas game (APK, 93 MB) dan petunjuk pasangnya.</li><li>Pasang di HP, lalu mainkan. Setelah terpasang, game tidak perlu internet.</li></ol>
+<h3>Yang dibutuhkan</h3><ul><li>HP atau tablet Android 7.0 ke atas, 64-bit</li><li>Ruang kosong sekitar 300 MB</li><li>Tidak bisa dipasang di iPhone, iPad, atau laptop</li></ul></div></div></section>
+<section class="tanya"><div class="isi"><h2>Sebelum kamu beli</h2><div>
+<details><summary>Kenapa HP meminta izin saat memasang?</summary><p>Game ini dipasang dari berkas APK, bukan dari Play Store, jadi Android menanyakan izinnya dulu. Langkahnya ada di petunjuk pasang. Unduh hanya dari halaman lynk.id kami.</p></details>
+<details><summary>Kalau main berempat, apakah semua harus membeli?</summary><p>Ya. Game perlu dipasang di setiap HP yang ikut bertanding, dengan versi yang sama.</p></details>
+<details><summary>Bisa main dengan orang di kota lain?</summary><p>Belum bisa. Semua HP harus tersambung ke Wi-Fi atau hotspot yang sama.</p></details>
+<details><summary>Kalau HP saya kurang kuat?</summary><p>Coba demonya dulu di HP yang sama. Di versi lengkap, buka Setelan lalu pilih Grafis Rendah supaya lebih ringan.</p></details>
+<details><summary>Apakah suara komentatornya orang asli?</summary><p>Bukan. Suaranya dibuat dengan bantuan AI, dan setiap kalimatnya dipilih supaya sopan untuk anak.</p></details>
+</div></div></section></main>
+<footer><div class="isi">Robot Gladiator Nusantara, 2026. Semua robot di game ini rekaan, jangan ditiru di rumah.</div></footer>
+</body></html>
